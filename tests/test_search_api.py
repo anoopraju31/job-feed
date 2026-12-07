@@ -78,10 +78,10 @@ def test_get_jobs_endpoint():
     resp = client.get("/jobs", params={"city": "Pune", "q": "analyst"})
     assert resp.status_code == 200
     payload = resp.json()
-    data = payload["items"]
+    data = payload["jobs"]
     assert payload["page"] == 1
     assert payload["limit"] == 25
-    assert payload["total"] == len(data) > 0
+    assert payload["total_jobs"] == len(data) > 0
     assert all(j["city"] == "Pune" for j in data)
     assert all("analyst" in j["title"].lower() for j in data)
     assert all(is_fresher(j) for j in data)
@@ -93,10 +93,10 @@ def test_get_jobs_endpoint_fresher_only_false():
     client = TestClient(app)
     all_pune = client.get("/jobs", params={"city": "Pune", "fresher_only": "false"}).json()
     fresher_pune = client.get("/jobs", params={"city": "Pune", "fresher_only": "true"}).json()
-    assert all_pune["total"] > fresher_pune["total"]
-    assert all_pune["total"] <= len(load())
-    assert len(all_pune["items"]) == 25
-    assert len(fresher_pune["items"]) == 25
+    assert all_pune["total_jobs"] > fresher_pune["total_jobs"]
+    assert all_pune["total_jobs"] <= len(load())
+    assert len(all_pune["jobs"]) == 25
+    assert len(fresher_pune["jobs"]) == 25
 
 
 def test_get_jobs_pagination_and_limit():
@@ -104,19 +104,19 @@ def test_get_jobs_pagination_and_limit():
     default_page = client.get("/jobs").json()
     assert default_page["page"] == 1
     assert default_page["limit"] == 25
-    assert len(default_page["items"]) == 25
+    assert len(default_page["jobs"]) == 25
 
     page1 = client.get("/jobs", params={"page": 1, "limit": 10}).json()
     page2 = client.get("/jobs", params={"page": 2, "limit": 10}).json()
-    assert len(page1["items"]) == 10
-    assert len(page2["items"]) == 10
-    assert page1["total"] == page2["total"]
+    assert len(page1["jobs"]) == 10
+    assert len(page2["jobs"]) == 10
+    assert page1["total_jobs"] == page2["total_jobs"]
     assert page1["total_pages"] >= 2
-    assert {j["id"] for j in page1["items"]}.isdisjoint({j["id"] for j in page2["items"]})
+    assert {j["id"] for j in page1["jobs"]}.isdisjoint({j["id"] for j in page2["jobs"]})
 
     beyond = client.get("/jobs", params={"page": 999, "limit": 25}).json()
-    assert beyond["items"] == []
-    assert beyond["total"] == default_page["total"]
+    assert beyond["jobs"] == []
+    assert beyond["total_jobs"] == default_page["total_jobs"]
 
     assert client.get("/jobs", params={"page": 0}).status_code == 422
     assert client.get("/jobs", params={"limit": 0}).status_code == 422
