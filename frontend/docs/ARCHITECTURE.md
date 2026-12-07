@@ -87,7 +87,8 @@ src/
 │       ├── Tag/
 │       ├── Sheet/
 │       ├── Popover/
-│       └── VisuallyHidden/
+│       ├── VisuallyHidden/
+│       └── LiveRegion/                     # polite role="status" announcer
 │
 ├── store/
 │   ├── index.ts                          # makeStore, RootState, AppDispatch, AppStore

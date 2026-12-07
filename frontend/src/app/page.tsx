@@ -1,3 +1,9 @@
+import { MapPin } from "lucide-react";
+
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { Tag } from "@/components/ui/Tag";
+
 // Temporary token preview for P1-S03. Replaced by <HomePage/> in P1-S16.
 // Class names are written out in full so Tailwind generates them.
 
@@ -132,6 +138,25 @@ export default function Home() {
         </div>
         <div className="rounded-t-card bg-card p-4 shadow-sheet">
           <code className="text-small">shadow-sheet + rounded-t-card</code>
+        </div>
+      </Section>
+
+      <Section title="Components (P1-S10)">
+        <div className="flex flex-wrap gap-3">
+          <Button>Show 206 jobs</Button>
+          <Button variant="secondary">Filters</Button>
+          <Button variant="text">Clear all</Button>
+          <Button disabled>Disabled</Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Tag icon={MapPin}>Gurugram</Tag>
+          <Tag tone="primary">Internship</Tag>
+          <Tag>0-1 years</Tag>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Chip pressed>Internship</Chip>
+          <Chip pressed={false}>Fresher</Chip>
+          <Chip pressed={false}>0-1 years</Chip>
         </div>
       </Section>
 
