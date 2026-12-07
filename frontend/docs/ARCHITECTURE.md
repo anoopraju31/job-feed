@@ -37,7 +37,7 @@ The frontend is purely a client of the backend. This repo contains no API code. 
 | UI                       | React 19                                                                        | Comes with Next.js 15                                                           |
 | State                    | **Redux Toolkit 2.6+**, **react-redux 9+**                                      | 2.6 is the first version with RTK Query infinite queries                        |
 | Data fetching            | **RTK Query** (`build.infiniteQuery`)                                           | Caching, page merging, loading and error flags                                  |
-| Styling                  | **Tailwind CSS v4** (`@tailwindcss/postcss`) + `clsx` + `tailwind-merge`        | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
+| Styling                  | **Tailwind CSS v4** (`@tailwindcss/turbopack`) + `clsx` + `tailwind-merge`      | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
 | Icons                    | `lucide-react`                                                                  | See `DESIGN.md` Section 7                                                       |
 | Unit and component tests | **Vitest** + React Testing Library + jsdom                                      |                                                                                 |
 | API mocking in tests     | **MSW**                                                                         | Intercepts `{API_BASE_URL}/jobs` in component and end-to-end tests              |

@@ -34,7 +34,6 @@ import { Fraunces, Geist } from "next/font/google";
 
 export const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500"],
   axes: ["opsz"], // optical size, 9–144
   variable: "--font-fraunces",
   display: "swap",
@@ -42,7 +41,6 @@ export const fraunces = Fraunces({
 
 export const geist = Geist({
   subsets: ["latin"],
-  weight: ["400", "500"],
   variable: "--font-geist",
   display: "swap",
 });
@@ -62,7 +60,7 @@ export const geist = Geist({
 
 The `next/font` variable names (`--font-fraunces`, `--font-geist`) must differ from the Tailwind theme names (`--font-display`, `--font-sans`), otherwise the theme variable would refer to itself.
 
-> When `next/font` sets `axes`, the `weight` list is ignored for variable fonts. Both fonts are variable, so leaving the weight out is also fine; the list is kept as a record of which weights we use.
+> Both fonts are variable, so `weight` is left out and the full weight range loads. `next/font` rejects `axes` when a `weight` list is given. We still use only 400 and 500.
 
 Rules:
 
@@ -153,7 +151,7 @@ The theme's sizes are the **desktop** values. Large sizes step down on mobile so
 | `text-card-title` | 19px          | **22px**     | `font-display` 500 | 1.3         |
 | `text-body`       | 15px          | 15px         | `font-sans` 400    | 1.6         |
 | `text-small`      | 13px          | 13px         | `font-sans` 400    | 1.5         |
-| `text-tag`        | 12px          | 12px         | `font-sans` 500    | 1.4         |
+| `text-label`      | 12px          | 12px         | `font-sans` 500    | 1.4         |
 | `text-input`      | 16px          | 15px         | `font-sans` 400    | 1.4         |
 
 > `text-input` is 16px on mobile because iOS Safari zooms the page when an input below 16px is focused.
@@ -219,6 +217,9 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
 ```css
 /* src/app/globals.css */
 @import "tailwindcss";
+
+/* Don't generate classes from class names mentioned in the docs. */
+@source not "../../docs";
 
 /* ---------- Raw values: light ---------- */
 :root {
@@ -306,8 +307,8 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
   --text-body--line-height: 1.6;
   --text-small: 13px;
   --text-small--line-height: 1.5;
-  --text-tag: 12px;
-  --text-tag--line-height: 1.4;
+  --text-label: 12px;
+  --text-label--line-height: 1.4;
 
   --animate-shimmer: shimmer 1.4s linear infinite;
   @keyframes shimmer {
@@ -358,10 +359,10 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
 /* ---------- Base ---------- */
 @layer base {
   html {
-    @apply text-ink text-body bg-background font-sans antialiased;
+    @apply bg-background font-sans text-body text-ink antialiased;
   }
   :focus-visible {
-    @apply outline-focus outline-2 outline-offset-2;
+    @apply outline-2 outline-offset-2 outline-focus;
   }
 }
 ```
@@ -441,7 +442,7 @@ Every component spec lists its **anatomy**, **states**, **mobile and desktop beh
 
 **Mobile (base): trigger button plus bottom sheet**
 
-- **Trigger:** a secondary button, 48px tall, with a filter icon and the label "Filters". When filters are active, it shows a count badge (`rounded-full bg-primary text-on-primary text-tag tabular-nums`).
+- **Trigger:** a secondary button, 48px tall, with a filter icon and the label "Filters". When filters are active, it shows a count badge (`rounded-full bg-primary text-on-primary text-label tabular-nums`).
 - **Sheet:** slides up from the bottom, `max-h-[85dvh]`, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
   - Body: scrollable filter groups.
@@ -456,11 +457,11 @@ Every component spec lists its **anatomy**, **states**, **mobile and desktop beh
 
 **Filter controls**
 
-| Control       | Use for                                                  | Spec                                                                                                                                                                         |
-| ------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chip (toggle) | Multi-select options with few values, such as experience | 36px tall (44px hit area), `--radius-tag`, `--text-tag`. Off: `--color-tag` / `--color-tag-text`. On: `--color-primary-tint` / `--color-primary-tint-text` plus a check icon |
-| Checkbox list | Multi-select options with many values, such as city      | 48px rows, divider `--color-border`. Shows a small search box above the list when there are more than 8 options                                                              |
-| Radio list    | Single-select options such as date posted                | 48px rows, divider `--color-border`                                                                                                                                          |
+| Control       | Use for                                                  | Spec                                                                                                                                                                           |
+| ------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chip (toggle) | Multi-select options with few values, such as experience | 36px tall (44px hit area), `--radius-tag`, `--text-label`. Off: `--color-tag` / `--color-tag-text`. On: `--color-primary-tint` / `--color-primary-tint-text` plus a check icon |
+| Checkbox list | Multi-select options with many values, such as city      | 48px rows, divider `--color-border`. Shows a small search box above the list when there are more than 8 options                                                                |
+| Radio list    | Single-select options such as date posted                | 48px rows, divider `--color-border`                                                                                                                                            |
 
 The actual filter fields and their values are defined per phase in the phase doc.
 
@@ -493,7 +494,7 @@ The card shows exactly the fields the API returns: `title`, `company`, `city`, `
 | Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                     |
 | External icon  | `url`        | Lucide `ArrowUpRight`, `size-4 text-muted`. Signals that the card opens an external site. Decorative                                                                                                                                                                           |
 | Title          | `title`      | `<h2>`: `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                                                      |
-| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-tag text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                           |
+| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                         |
 | Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                      |
 | Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                       |
 | Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute |
@@ -609,12 +610,12 @@ src/
 │   └── page.tsx
 └── lib/
     └── cn.ts             # class-name helper (Section 8.2)
-postcss.config.mjs        # { plugins: { "@tailwindcss/postcss": {} } }
+next.config.ts            # turbopack.rules: "*.css" → @tailwindcss/turbopack
 ```
 
 - **No CSS Modules and no other `.css` files.** Components are styled with Tailwind classes only. `globals.css` is the single stylesheet and is imported once, in `src/app/layout.tsx`.
 - `@apply` is used only inside `globals.css` (base layer). Components don't use `@apply`; repeated class sets become a component or a variant map instead.
-- Packages: `tailwindcss`, `@tailwindcss/postcss`, `clsx`, `tailwind-merge`, `prettier-plugin-tailwindcss`.
+- Packages: `tailwindcss`, `@tailwindcss/turbopack` (the Tailwind loader for Turbopack, as recommended by the Next.js 16 docs), `clsx`, `tailwind-merge`, `prettier-plugin-tailwindcss`.
 
 ### 8.2 Combining classes
 
@@ -626,7 +627,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["page-title", "card-title", "body", "small", "tag", "input"],
+      text: ["page-title", "card-title", "body", "small", "label", "input"],
     },
   },
 });
@@ -666,3 +667,4 @@ const variantClasses = {
 | 2026-12-07 | Phase 1 | Matched JobListingCard and its skeleton to the real job fields (`title`, `company`, `city`, `experience`, `posted_on`, `url`). Removed salary, tags, logo and featured badge. Made cards link out to `url` in a new tab. Filter examples now use city and experience                                                                                                                      |
 | 2026-12-07 | Phase 1 | Updated for Next.js (App Router): fonts load through `next/font/google`, dark mode works from `prefers-color-scheme` with no script, global CSS is imported in `app/layout.tsx`, external card links use a plain `<a>`                                                                                                                                                                    |
 | 2026-12-07 | Phase 1 | Switched styling from CSS Modules to **Tailwind CSS v4**. Tokens now defined with `@theme` in `globals.css`; default palette and type scale removed; `sm` breakpoint set to 480px; spacing uses Tailwind's default 4px scale; added `cn()` helper with `tailwind-merge` config; `--color-bg` renamed `--color-background`; next/font variables renamed `--font-fraunces` / `--font-geist` |
+| 2026-12-08 | Phase 1 | P1-S03: renamed the tag font-size token `--text-tag` → `--text-label` (it shared the `text-tag` class with `--color-tag`, so the class set only the color). Dropped `weight` from `fonts.ts` (`next/font` rejects `axes` with a weight list). Tailwind loads through `@tailwindcss/turbopack`, not PostCSS                                                                                |

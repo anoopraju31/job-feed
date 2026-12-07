@@ -1,26 +1,149 @@
 @import "tailwindcss";
 
+/* Don't generate classes from class names mentioned in the docs. */
+@source not "../../docs";
+
+/* ---------- Raw values: light ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #14161f;
+  --background: #faf8f4;
+  --card: #ffffff;
+  --border: #e8e4db;
+  --border-strong: #8e8a80;
+  --muted: #6b6f7b;
+  --primary: #0e5e4f;
+  --primary-hover: #0b4a3e;
+  --on-primary: #ffffff;
+  --primary-tint: #e4efea;
+  --primary-tint-text: #0b4a3e;
+  --tag: #f1efea;
+  --tag-text: #4a4e59;
+  --gold: #b8913a;
+  --gold-tint: #f6eedb;
+  --gold-text: #6e5214;
+  --danger: #b42318;
+  --card-shadow: 0 1px 2px rgba(20, 22, 31, 0.04);
+
+  --fs-page-title: 28px;
+  --fs-card-title: 19px;
+  --fs-input: 16px;
+
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* ---------- Raw values: dark ---------- */
 @media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #f2f0eb;
+    --background: #0f1115;
+    --card: #171a21;
+    --border: #2a2e37;
+    --border-strong: #6a6e78;
+    --muted: #9a9ea8;
+    --primary: #3fa58c;
+    --primary-hover: #52b89e;
+    --on-primary: #0f1115;
+    --primary-tint: #173029;
+    --primary-tint-text: #8fd3bf;
+    --tag: #22252d;
+    --tag-text: #c4c7ce;
+    --gold: #d4af5c;
+    --gold-tint: #2e2716;
+    --gold-text: #e8cf8f;
+    --danger: #f0716a;
+    --card-shadow: none;
+    color-scheme: dark;
+  }
+}
+/* [data-theme="dark"] repeats the dark block for a future manual toggle (Section 4) */
+
+/* ---------- Raw values: responsive ---------- */
+@media (min-width: 48rem) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --fs-page-title: 36px;
+    --fs-card-title: 22px;
+    --fs-input: 15px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Tailwind theme ---------- */
+@theme {
+  --color-*: initial; /* remove default palette */
+  --text-*: initial; /* remove default type scale */
+  --breakpoint-sm: 30rem;
+  --breakpoint-xl: initial;
+  --breakpoint-2xl: initial;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --tracking-display: -0.01em;
+  --radius-button: 8px;
+  --radius-tag: 6px;
+  --radius-card: 14px;
+  --shadow-sheet: 0 -8px 24px rgba(20, 22, 31, 0.12);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --container-feed: 760px; /* max-w-feed */
+
+  --text-body: 15px;
+  --text-body--line-height: 1.6;
+  --text-small: 13px;
+  --text-small--line-height: 1.5;
+  --text-label: 12px;
+  --text-label--line-height: 1.4;
+
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+}
+
+/* Tokens that point at runtime variables must be `inline` so the
+   class uses the variable (and therefore follows dark mode). */
+@theme inline {
+  --font-display: var(--font-fraunces), serif;
+  --font-sans: var(--font-geist), Inter, system-ui, sans-serif;
+
+  --color-ink: var(--ink);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-tint-text: var(--primary-tint-text);
+  --color-tag: var(--tag);
+  --color-tag-text: var(--tag-text);
+  --color-gold: var(--gold);
+  --color-gold-tint: var(--gold-tint);
+  --color-gold-text: var(--gold-text);
+  --color-danger: var(--danger);
+  --color-focus: var(--primary);
+
+  --shadow-card: var(--card-shadow);
+
+  --text-page-title: var(--fs-page-title);
+  --text-page-title--line-height: 1.2;
+  --text-card-title: var(--fs-card-title);
+  --text-card-title--line-height: 1.3;
+  --text-input: var(--fs-input);
+  --text-input--line-height: 1.4;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    @apply bg-background font-sans text-body text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus;
+  }
 }
