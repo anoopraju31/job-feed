@@ -118,7 +118,10 @@ src/
 ├── mocks/                                # tests only, never imported by app code
 │   ├── fixtures/jobs.json                # sample jobs in the backend's shape
 │   ├── handlers.ts                       # MSW handlers for tests
-│   └── server.ts                         # MSW node server for Vitest
+│   ├── server.ts                         # MSW node server for Vitest
+│   ├── browser.ts                        # MSW browser worker (development only)
+│   ├── workerEntry.ts                    # server stub; aliased to browser.ts in browser builds
+│   └── MockProvider.tsx                  # starts the worker when NEXT_PUBLIC_API_MOCKING=enabled
 │
 
 e2e/                                      # Playwright specs
@@ -427,6 +430,8 @@ RTK Query's automatic retry is not enabled. The user retries by tapping Retry.
 
 - Default: point `NEXT_PUBLIC_API_BASE_URL` at the shared dev or staging backend.
 - **Offline or backend-down option:** `NEXT_PUBLIC_API_MOCKING=enabled` starts the MSW browser worker with the same handlers the tests use. It's development only and is never included in production builds.
+  - **How it stays out of production:** `MockProvider` guards the `import()` with the literal check `process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled"`. Next.js inlines both values, so the bundler drops the import in production. Don't move that check into a variable or state: the bundler can't see through them, and MSW (~300 KB) would ship.
+  - **Why `workerEntry.ts`:** `msw/browser` has no server build (`"node": null` in its exports), and Turbopack resolves the import for the server bundle too. `next.config.ts` aliases `@/mocks/workerEntry` to `browser.ts` for browser builds only (`turbopack.resolveAlias`, `browser` condition); the server keeps the stub, which never runs.
 - The MSW handlers support `?__fail=1` (HTTP 500) and `?__fail=next` (500 for pages after 1), so the error states can be checked by hand.
 
 ---
@@ -486,6 +491,7 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 | 13  | 2026-12-08 | City and experience filter options are a fixed list in `lib/filterOptions.ts`, taken from the backend's data                       | There is no options endpoint, and the values only change when `data/jobs.json` does                                                                                                                     |
 | 14  | 2026-12-08 | `StoreProvider` creates the store with `useState(makeStore)`, not `useRef`                                                         | Reading `ref.current` during render is flagged by the React Hooks lint rules (v7). Lazy `useState` creates the store once with no ref                                                                   |
 | 15  | 2026-12-08 | Response shape checked with `responseSchema` + `catchSchemaFailure`, not by throwing in `transformResponse`                        | RTK treats an error thrown in `transformResponse` as unhandled: it logs `console.error` (breaks AC-6.8) and loses the error type. The schema route gives a normal error state. No schema library needed |
+| 16  | 2026-12-08 | Dev MSW worker loaded through a server stub plus a browser-only `resolveAlias`, behind a literal env check                         | `msw/browser` can't be resolved for the server bundle; the literal check lets the bundler remove MSW from production (verified: 0 client chunks contain it)                                             |
 
 ---
 

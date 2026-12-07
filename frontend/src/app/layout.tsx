@@ -1,3 +1,4 @@
+import { MockProvider } from "@/mocks/MockProvider";
 import { StoreProvider } from "@/store/StoreProvider";
 
 import { fraunces, geist } from "./fonts";
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body>
-        <StoreProvider>{children}</StoreProvider>
+        <MockProvider>
+          <StoreProvider>{children}</StoreProvider>
+        </MockProvider>
       </body>
     </html>
   );

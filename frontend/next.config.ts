@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // Browser builds load the real MSW worker; the server bundle keeps the stub,
+    // because `msw/browser` has no server build (see src/mocks/workerEntry.ts).
+    resolveAlias: {
+      "@/mocks/workerEntry": { browser: "./src/mocks/browser.ts" },
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
