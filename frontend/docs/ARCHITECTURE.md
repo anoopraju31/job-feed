@@ -18,13 +18,13 @@ Browser
                  └─ JobListingsWrapper ── reads slice → RTK Query infinite query
                                               │
                                               ▼
-                                   GET {NEXT_PUBLIC_API_BASE_URL}/jobs?page&limit&q&city&experience
+                                   GET {NEXT_PUBLIC_API_BASE_URL}/jobs?page&limit&text&city&experience
                                               │  (cross-origin, from the browser)
                                               ▼
-                                   Jobs backend (separate deployment, not in this repo)
+                                   Jobs backend (FastAPI, ../jobfeed, deployed separately)
 ```
 
-The frontend is purely a client of the backend. This repo contains no API code. In tests, MSW stands in for the backend (Section 10).
+The frontend is purely a client of the backend. The backend lives in the same repository (`../jobfeed`, FastAPI) but is deployed separately, and the frontend never imports its code. In tests, MSW stands in for the backend (Section 10).
 
 ---
 
@@ -362,20 +362,23 @@ The jobs API is a **separately deployed backend**. This repo only calls it.
 ### 9.1 Endpoint contract (expected)
 
 ```
-GET {API_BASE_URL}/jobs?page=1&limit=20&q=product&city=Gurugram&experience=Internship
+GET {API_BASE_URL}/jobs?page=1&limit=20&text=product&city=Gurugram&city=Pune&experience=Internship
 ```
 
-| Param        | Type                         | Behavior expected from the backend      |
-| ------------ | ---------------------------- | --------------------------------------- |
-| `page`       | int ≥ 1                      | 1-based page number                     |
-| `limit`      | int                          | Page size                               |
-| `q`          | string, optional             | Text search (title and company assumed) |
-| `city`       | string, repeatable, optional | Match any of the values                 |
-| `experience` | string, repeatable, optional | Match any of the values                 |
+| Param          | Type                         | Backend behavior (confirmed in `jobfeed/api.py`)                         |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `page`         | int ≥ 1                      | 1-based page number                                                      |
+| `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)             |
+| `text`         | string, optional             | Matches title **or** company, case-insensitive                           |
+| `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram) |
+| `experience`   | string, repeatable, optional | Matches any of the values exactly (case-insensitive)                     |
+| `fresher_only` | bool, default `true`         | Not sent. Leaves only roles open to 0–1 years of experience              |
+
+`q` also exists but matches titles only. It's kept unchanged for the backend's own tests, so the frontend uses `text`.
 
 **Response:** `JobsResponse` (Section 6.1), confirmed from the sample data.
 
-The parameter names and the multi-value format are **not confirmed yet** (Section 14). The frontend keeps all knowledge of them in `lib/buildJobsQuery.ts`, so if the backend uses something else (`search=`, `city=Pune,Gurugram`, etc.), only that one file and its tests change.
+The parameter names and the multi-value format were confirmed on 2026-12-08 (Decision log #12). The frontend still keeps all knowledge of them in `lib/buildJobsQuery.ts`, so a future change touches only that file and its tests.
 
 **Frontend expectations of the backend:**
 
@@ -397,7 +400,7 @@ The parameter names and the multi-value format are **not confirmed yet** (Sectio
 
 The browser calls the backend directly, which is a different origin from the frontend.
 
-- The backend must allow the frontend's origins (local dev `http://localhost:3000`, preview and production URLs) in `Access-Control-Allow-Origin` for `GET`.
+- The backend allows the origins listed in its `CORS_ALLOW_ORIGINS` environment variable (comma-separated, default `http://localhost:3000`). Each deployment must add the frontend's preview and production URLs there.
 - Requests are simple `GET`s with no custom headers and no cookies, so no preflight request is needed.
 - **Fallback if CORS can't be configured:** add a Next.js rewrite (`/api/:path*` → `${API_BASE_URL}/:path*`) in `next.config` and set the base URL to `/api`. Requests then go through the Next.js server, and the browser sees them as same-origin. This adds one extra network hop, so it's a fallback, not the default.
 
@@ -470,6 +473,8 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 | 9   | 2026-12-08 | Import order uses `eslint-plugin-import-x`                                                                                         | The `eslint-plugin-import` bundled by `eslint-config-next` crashes on `import/order` under ESLint 10. Revisit when it supports ESLint 10       |
 | 10  | 2026-12-08 | Node.js 24.15+                                                                                                                     | Required by Vitest 5 and jsdom 31 (Next.js Vitest guide)                                                                                       |
 | 11  | 2026-12-08 | Unhandled requests in tests fail the test in `afterEach`                                                                           | The data layer catches fetch errors, so MSW's `error` strategy alone would let a test with an unmocked request pass while showing the error UI |
+| 12  | 2026-12-08 | Backend contract confirmed and extended: repeatable `city` and `experience`, new `text` param (title or company), CORS             | The backend is in this repo. `q` and `search(role_contains=...)` are left unchanged because the hiring task runs hidden tests against them     |
+| 13  | 2026-12-08 | City and experience filter options are a fixed list in `lib/filterOptions.ts`, taken from the backend's data                       | There is no options endpoint, and the values only change when `data/jobs.json` does                                                            |
 
 ---
 
@@ -477,13 +482,9 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 
 These are assumptions until confirmed. When an answer comes in, update the section listed and move the item to the Decision log.
 
-| #   | Question                                                                                                         | Current assumption                                     | Affects                                                                                                |
-| --- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| 1   | What's the backend base URL for dev, staging and production, and the jobs path?                                  | `{base}/jobs`                                          | Section 9.1, Section 9.2                                                                               |
-| 2   | What are the search and filter param names? Can `city` and `experience` take several values, and in what format? | `q`, `city`, `experience`, repeated for several values | `lib/buildJobsQuery.ts`, MSW handlers                                                                  |
-| 3   | Which fields does search match?                                                                                  | `title` and `company`                                  | MSW handlers, search placeholder text                                                                  |
-| 4   | What are the experience values?                                                                                  | `experience` stays `string` until confirmed            | Section 6.1, filter UI                                                                                 |
-| 5   | Where do the city filter options come from: a fixed list, or a backend endpoint (for example `/jobs/filters`)?   | Fixed list in the frontend                             | Filter UI, possibly a new endpoint in `jobsApi`                                                        |
-| 6   | Does the backend allow the frontend's origins through CORS?                                                      | Yes                                                    | Section 9.3                                                                                            |
-| 7   | Maximum `limit` the backend accepts, and its sort order                                                          | 20, newest first                                       | Section 6.2, Section 9.1                                                                               |
-| 8   | Does the API need authentication (API key, token)?                                                               | No                                                     | Section 9.2. A key would need a server-side proxy, since `NEXT_PUBLIC_` values are visible to everyone |
+| #   | Question                                                                         | Current assumption                     | Affects                                      |
+| --- | -------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------- |
+| 1   | What's the deployed backend URL (staging and production)?                        | Local dev uses `http://localhost:8000` | Section 9.2, P1-S25                          |
+| 4   | Should the free-text experience values (`0-1 years`, `0 to 1 year`…) be grouped? | Shown as the backend stores them       | `lib/filterOptions.ts`, filter UI, P1-S20/21 |
+
+Answered on 2026-12-08 (Decision log #12, #13): param names and multi-value format (2), search fields (3), city options source (5), CORS (6), max `limit` 100 and newest-first order (7), no authentication (8).

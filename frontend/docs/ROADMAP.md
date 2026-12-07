@@ -54,14 +54,14 @@ A home page where a user can scroll through all jobs, narrow them down with sear
 
 ### Dependencies
 
-| Dependency                                                       | Needed for                                    | Status                                           |
-| ---------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
-| Backend `GET /jobs` with paging (`page`, `limit`, `total_pages`) | Feed, infinite scroll                         | Available (response shape confirmed from sample) |
-| Search and filter params on the backend                          | Search, filters                               | ❓ Param names and formats not confirmed         |
-| List of experience values                                        | Experience filter                             | ❓ Not confirmed                                 |
-| Source of city filter options                                    | City filter                                   | ❓ Fixed list or backend endpoint, not confirmed |
-| CORS allowing the frontend's origins                             | Calling the backend from the browser          | ❓ Not confirmed                                 |
-| Staging backend URL                                              | Contract smoke check before closing the phase | ❓ Not provided                                  |
+| Dependency                                                       | Needed for                                    | Status                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
+| Backend `GET /jobs` with paging (`page`, `limit`, `total_pages`) | Feed, infinite scroll                         | Available (response shape confirmed from sample)         |
+| Search and filter params on the backend                          | Search, filters                               | ✅ Confirmed: `text`, repeatable `city` and `experience` |
+| List of experience values                                        | Experience filter                             | ✅ Known (raw values); grouping still open               |
+| Source of city filter options                                    | City filter                                   | ✅ Fixed list from the backend's data                    |
+| CORS allowing the frontend's origins                             | Calling the backend from the browser          | ✅ `CORS_ALLOW_ORIGINS` on the backend                   |
+| Staging backend URL                                              | Contract smoke check before closing the phase | ❓ Not provided                                          |
 
 Open items are tracked in `ARCHITECTURE.md` Section 14. Setup and UI steps can start before they're answered; MSW stands in for the backend until then.
 

@@ -120,7 +120,7 @@ Full details: `ARCHITECTURE.md` Section 6 (types, RTK Query) and Section 9 (back
 **Request**
 
 ```
-GET {NEXT_PUBLIC_API_BASE_URL}/jobs?page=1&limit=20&q=<text>&city=<c>&city=<c>&experience=<e>
+GET {NEXT_PUBLIC_API_BASE_URL}/jobs?page=1&limit=20&text=<search>&city=<c>&city=<c>&experience=<e>
 ```
 
 **Response** (confirmed from sample)
@@ -295,7 +295,7 @@ Each step lists:
 - **Details:**
   - `formatPostedOn(date, today)`: "Posted today", "Posted yesterday", "Posted N days ago" up to 30, then "Posted 30 Nov 2026". `today` is a parameter so tests don't depend on the clock.
   - `getInitials("Orbit Retail")` → "OR"; one word → first letter; ignores extra spaces.
-  - `buildJobsQuery(args, page, limit)`: always `page` and `limit`; `q` only when not empty (trimmed); repeated `city` and `experience`; values sorted (`ARCHITECTURE.md` Section 6.3).
+  - `buildJobsQuery(args, page, limit)`: always `page` and `limit`; the search as `text`, only when not empty (trimmed); repeated `city` and `experience`; values sorted (`ARCHITECTURE.md` Section 6.3).
 - **Verify:** Tests cover every rule above, including future dates, empty company names and special characters in search.
 - **Delivers:** AC-1.2 (partly), AC-3.2 (partly)
 - **Commit:** `feat(lib): add date, initials and query helpers [P1-S06]`
@@ -451,7 +451,7 @@ Each step lists:
 - **Files:** + `src/hooks/useDebouncedValue.ts`, + `.../JobSearch/index.tsx`, ~ `JobFeedHeader`, ~ `JobListingsWrapper` (scroll to top on args change), + tests
 - **Details:** `DESIGN.md` Section 5.3. Local input state, 300ms debounce, then `searchChanged`. Enter applies immediately. Clear button. On new args: list dims, then scrolls to top when results arrive.
 - **Verify:**
-  - Tests: typing "product" quickly sends one request with `q=product`; Enter skips the wait; clear resets and refocuses; spaces-only search sends no `q`.
+  - Tests: typing "product" quickly sends one request with `text=product`; Enter skips the wait; clear resets and refocuses; spaces-only search sends no `q`.
   - By hand: no iOS zoom on focus (16px input); dimmed list while loading; result count announced.
 - **Delivers:** AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6
 - **Commit:** `feat(search): add debounced job search [P1-S18]`
@@ -542,11 +542,10 @@ Each step lists:
 
 Steps that need a backend answer before they can be **fully** completed. Each can still be built and tested against MSW; only the final check depends on the answer.
 
-| Step           | Needs                               | `ARCHITECTURE.md` Section 14 item |
-| -------------- | ----------------------------------- | --------------------------------- |
-| P1-S08         | Param names and multi-value format  | 2                                 |
-| P1-S20, P1-S21 | Experience values, city list source | 4, 5                              |
-| P1-S25         | Staging URL, CORS                   | 1, 6                              |
+| Step           | Needs                                  | `ARCHITECTURE.md` Section 14 item |
+| -------------- | -------------------------------------- | --------------------------------- |
+| P1-S20, P1-S21 | Whether to group the experience values | 4                                 |
+| P1-S25         | Deployed backend URL                   | 1                                 |
 
 ---
 

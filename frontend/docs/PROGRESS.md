@@ -41,7 +41,7 @@
 | `ROADMAP.md`                 | ✅ Approved |
 | `phases/PHASE-1-JOB-FEED.md` | ✅ Approved |
 
-**Waiting on:** backend answers listed in `ARCHITECTURE.md` Section 14 (endpoint URL, search and filter param names, experience values, city list source, CORS, auth). Steps that depend on them can't be finished until they're answered.
+**Waiting on:** the deployed backend URL (needed for P1-S25) and whether to group the experience values (needed for P1-S20/21). See `ARCHITECTURE.md` Section 14.
 
 ---
 
