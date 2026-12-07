@@ -30,20 +30,20 @@ The frontend is purely a client of the backend. This repo contains no API code. 
 
 ## 2. Tech stack
 
-| Concern                  | Choice                                                                   | Notes                                                                           |
-| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Framework                | **Next.js 15+ (App Router)** with `src/` folder                          | Server shell, client feed                                                       |
-| Language                 | **TypeScript** (strict)                                                  | `strict: true`, `noUncheckedIndexedAccess: true`                                |
-| UI                       | React 19                                                                 | Comes with Next.js 15                                                           |
-| State                    | **Redux Toolkit 2.6+**, **react-redux 9+**                               | 2.6 is the first version with RTK Query infinite queries                        |
-| Data fetching            | **RTK Query** (`build.infiniteQuery`)                                    | Caching, page merging, loading and error flags                                  |
-| Styling                  | **Tailwind CSS v4** (`@tailwindcss/postcss`) + `clsx` + `tailwind-merge` | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
-| Icons                    | `lucide-react`                                                           | See `DESIGN.md` Section 7                                                       |
-| Unit and component tests | **Vitest** + React Testing Library + jsdom                               |                                                                                 |
-| API mocking in tests     | **MSW**                                                                  | Intercepts `{API_BASE_URL}/jobs` in component and end-to-end tests              |
-| End-to-end tests         | **Playwright**                                                           | Mobile viewport by default                                                      |
-| Lint and format          | ESLint (`next/core-web-vitals`, `next/typescript`) + Prettier            |                                                                                 |
-| Package manager          | npm                                                                      |                                                                                 |
+| Concern                  | Choice                                                                          | Notes                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Framework                | **Next.js 15+ (App Router)** with `src/` folder                                 | Server shell, client feed                                                       |
+| Language                 | **TypeScript** (strict)                                                         | `strict: true`, `noUncheckedIndexedAccess: true`                                |
+| UI                       | React 19                                                                        | Comes with Next.js 15                                                           |
+| State                    | **Redux Toolkit 2.6+**, **react-redux 9+**                                      | 2.6 is the first version with RTK Query infinite queries                        |
+| Data fetching            | **RTK Query** (`build.infiniteQuery`)                                           | Caching, page merging, loading and error flags                                  |
+| Styling                  | **Tailwind CSS v4** (`@tailwindcss/postcss`) + `clsx` + `tailwind-merge`        | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
+| Icons                    | `lucide-react`                                                                  | See `DESIGN.md` Section 7                                                       |
+| Unit and component tests | **Vitest** + React Testing Library + jsdom                                      |                                                                                 |
+| API mocking in tests     | **MSW**                                                                         | Intercepts `{API_BASE_URL}/jobs` in component and end-to-end tests              |
+| End-to-end tests         | **Playwright**                                                                  | Mobile viewport by default                                                      |
+| Lint and format          | ESLint (`next/core-web-vitals`, `next/typescript`, `import-x/order`) + Prettier |                                                                                 |
+| Package manager          | npm                                                                             |                                                                                 |
 
 ---
 
@@ -457,16 +457,17 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 
 ## 13. Decision log
 
-| #   | Date       | Decision                                                                                                                           | Reason                                                                                                                   |
-| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1   | 2026-12-07 | Next.js App Router with `src/`                                                                                                     | Project requirement                                                                                                      |
-| 2   | 2026-12-07 | RTK Query **infinite query** for the feed                                                                                          | Built into RTK 2.6+. Handles page params, merging and per-args caching without hand-written page logic                   |
-| 3   | 2026-12-07 | Store created per request in a client `StoreProvider`                                                                              | A module-level store would be shared between users on the server                                                         |
-| 4   | 2026-12-07 | Search and filters in a Redux slice, not in the URL                                                                                | Keeps Phase 1 small. URL sync is listed in Section 12                                                                    |
-| 5   | 2026-12-07 | Call the separately deployed backend directly from the browser. MSW stands in for it in tests and, optionally, offline development | The API lives in its own deployment. A Next.js rewrite proxy is kept as a fallback if CORS can't be set up (Section 9.3) |
-| 8   | 2026-12-07 | Backend param names isolated in `lib/buildJobsQuery.ts`                                                                            | The contract isn't confirmed, so a change only touches one file                                                          |
-| 6   | 2026-12-07 | Keep API field names in snake_case                                                                                                 | No mapping layer to maintain                                                                                             |
-| 7   | 2026-12-07 | Tailwind CSS v4, no CSS Modules                                                                                                    | Project requirement. Theme defined in CSS (`@theme`) mapped to CSS variables, so dark mode needs no `dark:` classes      |
+| #   | Date       | Decision                                                                                                                           | Reason                                                                                                                                   |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 2026-12-07 | Next.js App Router with `src/`                                                                                                     | Project requirement                                                                                                                      |
+| 2   | 2026-12-07 | RTK Query **infinite query** for the feed                                                                                          | Built into RTK 2.6+. Handles page params, merging and per-args caching without hand-written page logic                                   |
+| 3   | 2026-12-07 | Store created per request in a client `StoreProvider`                                                                              | A module-level store would be shared between users on the server                                                                         |
+| 4   | 2026-12-07 | Search and filters in a Redux slice, not in the URL                                                                                | Keeps Phase 1 small. URL sync is listed in Section 12                                                                                    |
+| 5   | 2026-12-07 | Call the separately deployed backend directly from the browser. MSW stands in for it in tests and, optionally, offline development | The API lives in its own deployment. A Next.js rewrite proxy is kept as a fallback if CORS can't be set up (Section 9.3)                 |
+| 8   | 2026-12-07 | Backend param names isolated in `lib/buildJobsQuery.ts`                                                                            | The contract isn't confirmed, so a change only touches one file                                                                          |
+| 6   | 2026-12-07 | Keep API field names in snake_case                                                                                                 | No mapping layer to maintain                                                                                                             |
+| 7   | 2026-12-07 | Tailwind CSS v4, no CSS Modules                                                                                                    | Project requirement. Theme defined in CSS (`@theme`) mapped to CSS variables, so dark mode needs no `dark:` classes                      |
+| 9   | 2026-12-08 | Import order uses `eslint-plugin-import-x`                                                                                         | The `eslint-plugin-import` bundled by `eslint-config-next` crashes on `import/order` under ESLint 10. Revisit when it supports ESLint 10 |
 
 ---
 

@@ -556,30 +556,30 @@ Updated in the same commit as each step (`CONVENTIONS.md` Section 6). Find a ste
 
 Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · `⏸ Blocked`
 
-| ID     | Step                                   | Status  | Date | Notes |
-| ------ | -------------------------------------- | ------- | ---- | ----- |
+| ID     | Step                                   | Status  | Date       | Notes                                                                                                                                                                                                                |
+| ------ | -------------------------------------- | ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1-S01 | Scaffold the Next.js app               | ✅ Done | 2026-12-08 | Earlier scaffold (`d2ccd6a`, `165db7a`) moved to `src/app`. Tailwind was already installed with the Turbopack loader; it is configured in S03. `tsc` needs `next typegen` first on a clean checkout (handled in S02) |
-| P1-S02 | Linting, formatting and scripts        | ⬜ Todo |      |       |
-| P1-S03 | Tailwind v4 theme and fonts            | ⬜ Todo |      |       |
-| P1-S04 | Test setup                             | ⬜ Todo |      |       |
-| P1-S05 | Types, config and fixtures             | ⬜ Todo |      |       |
-| P1-S06 | Helper functions                       | ⬜ Todo |      |       |
-| P1-S07 | Redux store and jobFeed slice          | ⬜ Todo |      |       |
-| P1-S08 | Jobs API and MSW handlers              | ⬜ Todo |      |       |
-| P1-S09 | MSW in the browser for development     | ⬜ Todo |      |       |
-| P1-S10 | Shared UI basics                       | ⬜ Todo |      |       |
-| P1-S11 | JobListingCard                         | ⬜ Todo |      |       |
-| P1-S12 | Skeletons and loading                  | ⬜ Todo |      |       |
-| P1-S13 | Empty and error states                 | ⬜ Todo |      |       |
-| P1-S14 | JobListings and ListFooter             | ⬜ Todo |      |       |
-| P1-S15 | useInfiniteScroll hook                 | ⬜ Todo |      |       |
-| P1-S16 | JobListingsWrapper and HomePage        | ⬜ Todo |      |       |
-| P1-S17 | JobFeedHeader                          | ⬜ Todo |      |       |
-| P1-S18 | JobSearch                              | ⬜ Todo |      |       |
-| P1-S19 | Sheet and Popover primitives           | ⬜ Todo |      |       |
-| P1-S20 | JobFilter — mobile sheet               | ⬜ Todo |      |       |
-| P1-S21 | JobFilter — desktop popovers           | ⬜ Todo |      |       |
-| P1-S22 | Empty-state reset                      | ⬜ Todo |      |       |
-| P1-S23 | End-to-end tests                       | ⬜ Todo |      |       |
-| P1-S24 | Accessibility and quality review       | ⬜ Todo |      |       |
-| P1-S25 | Backend contract check and phase close | ⬜ Todo |      |       |
+| P1-S02 | Linting, formatting and scripts        | ✅ Done | 2026-12-08 | `import/order` from `eslint-config-next` crashes under ESLint 10; uses `eslint-plugin-import-x` instead (decision 9). `typecheck` runs `next typegen` first so a clean checkout passes. Docs formatted with Prettier |
+| P1-S03 | Tailwind v4 theme and fonts            | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S04 | Test setup                             | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S05 | Types, config and fixtures             | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S06 | Helper functions                       | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S07 | Redux store and jobFeed slice          | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S08 | Jobs API and MSW handlers              | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S09 | MSW in the browser for development     | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S10 | Shared UI basics                       | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S11 | JobListingCard                         | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S12 | Skeletons and loading                  | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S13 | Empty and error states                 | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S14 | JobListings and ListFooter             | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S15 | useInfiniteScroll hook                 | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S16 | JobListingsWrapper and HomePage        | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S17 | JobFeedHeader                          | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S18 | JobSearch                              | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S19 | Sheet and Popover primitives           | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S20 | JobFilter — mobile sheet               | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S21 | JobFilter — desktop popovers           | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S22 | Empty-state reset                      | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S23 | End-to-end tests                       | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S24 | Accessibility and quality review       | ⬜ Todo |            |                                                                                                                                                                                                                      |
+| P1-S25 | Backend contract check and phase close | ⬜ Todo |            |                                                                                                                                                                                                                      |

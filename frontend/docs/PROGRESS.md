@@ -10,9 +10,9 @@
 
 ## 1. Phases
 
-| Phase | Name     | Status      | Steps done | Started | Completed | Branch             | Phase doc                                           |
-| ----- | -------- | ----------- | ---------- | ------- | --------- | ------------------ | --------------------------------------------------- |
-| 1     | Job Feed | 🔄 In progress | 1 / 25     | 2026-12-08 | —         | `phase-1/job-feed` | [PHASE-1-JOB-FEED.md](./phases/PHASE-1-JOB-FEED.md) |
+| Phase | Name     | Status         | Steps done | Started    | Completed | Branch             | Phase doc                                           |
+| ----- | -------- | -------------- | ---------- | ---------- | --------- | ------------------ | --------------------------------------------------- |
+| 1     | Job Feed | 🔄 In progress | 2 / 25     | 2026-12-08 | —         | `phase-1/job-feed` | [PHASE-1-JOB-FEED.md](./phases/PHASE-1-JOB-FEED.md) |
 
 "Steps done" shows `—` for the total until the phase doc's step list is approved.
 
@@ -51,7 +51,7 @@ Newest first. One line for each phase event: started, closed, put on hold, or a 
 
 | Date       | Phase | Event                                                                                                   |
 | ---------- | ----- | ------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | 1     | Phase started on `phase-1/job-feed` with P1-S01 |
+| 2026-12-08 | 1     | Phase started on `phase-1/job-feed` with P1-S01                                                         |
 | 2026-12-07 | 1     | Planning started. Project docs drafted: `DESIGN.md`, `ARCHITECTURE.md`, `CONVENTIONS.md`, `PROGRESS.md` |
 
 ---

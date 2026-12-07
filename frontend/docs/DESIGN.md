@@ -358,10 +358,10 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
 /* ---------- Base ---------- */
 @layer base {
   html {
-    @apply bg-background text-ink font-sans text-body antialiased;
+    @apply text-ink text-body bg-background font-sans antialiased;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
+    @apply outline-focus outline-2 outline-offset-2;
   }
 }
 ```
