@@ -273,7 +273,7 @@ Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · 
 | `npm run format:check` | `prettier --check .`                                                                     |
 | `npm run verify`       | `npm run lint && npm run typecheck && npm test && npm run build && npm run format:check` |
 
-Requirements: Node.js 20 LTS or newer, npm 10 or newer. Versions are pinned in `package.json` (`engines`, `packageManager`).
+Requirements: Node.js 24.15 or newer (Vitest 5 and jsdom 31 need it), npm 10 or newer. Versions are pinned in `package.json` (`engines`, `packageManager`).
 
 - `package-lock.json` is committed, and only npm is used (no `yarn.lock` or `pnpm-lock.yaml`).
 - Use `npm ci` for clean installs (CI and fresh clones); it installs exactly what the lockfile says.
