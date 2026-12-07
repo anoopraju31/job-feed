@@ -1,3 +1,5 @@
+import { StoreProvider } from "@/store/StoreProvider";
+
 import { fraunces, geist } from "./fonts";
 
 import type { Metadata } from "next";
@@ -17,7 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // Kept for the future theme toggle script (DESIGN.md Section 4).
       suppressHydrationWarning
     >
-      <body>{children}</body>
+      <body>
+        <StoreProvider>{children}</StoreProvider>
+      </body>
     </html>
   );
 }

@@ -157,8 +157,9 @@ Next.js renders on the server for many users at once, so the store must **not** 
 
 ```ts
 // store/index.ts
-export const makeStore = () =>
+export const makeStore = (preloadedState?: Partial<RootState>) =>
   configureStore({
+    preloadedState,
     reducer: {
       jobFeed: jobFeedReducer,
       [jobsApi.reducerPath]: jobsApi.reducer,
@@ -175,9 +176,9 @@ export type AppDispatch = AppStore["dispatch"];
 // store/StoreProvider.tsx
 "use client";
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const storeRef = useRef<AppStore | null>(null);
-  if (!storeRef.current) storeRef.current = makeStore();
-  return <Provider store={storeRef.current}>{children}</Provider>;
+  // Lazy initial state: makeStore runs only on the first render.
+  const [store] = useState(makeStore);
+  return <Provider store={store}>{children}</Provider>;
 }
 ```
 
@@ -476,6 +477,7 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 | 11  | 2026-12-08 | Unhandled requests in tests fail the test in `afterEach`                                                                           | The data layer catches fetch errors, so MSW's `error` strategy alone would let a test with an unmocked request pass while showing the error UI |
 | 12  | 2026-12-08 | Backend contract confirmed and extended: repeatable `city` and `experience`, new `text` param (title or company), CORS             | The backend is in this repo. `q` and `search(role_contains=...)` are left unchanged because the hiring task runs hidden tests against them     |
 | 13  | 2026-12-08 | City and experience filter options are a fixed list in `lib/filterOptions.ts`, taken from the backend's data                       | There is no options endpoint, and the values only change when `data/jobs.json` does                                                            |
+| 14  | 2026-12-08 | `StoreProvider` creates the store with `useState(makeStore)`, not `useRef`                                                         | Reading `ref.current` during render is flagged by the React Hooks lint rules (v7). Lazy `useState` creates the store once with no ref          |
 
 ---
 
