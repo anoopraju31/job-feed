@@ -1,1 +1,7 @@
+# Environment
 .venv/
+
+# Cache
+tests/__pycache__
+.pytest_cache/
+jobfeed/__pycache__
