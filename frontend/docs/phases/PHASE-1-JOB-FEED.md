@@ -558,7 +558,7 @@ Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · 
 
 | ID     | Step                                   | Status  | Date | Notes |
 | ------ | -------------------------------------- | ------- | ---- | ----- |
-| P1-S01 | Scaffold the Next.js app               | ⬜ Todo |      |       |
+| P1-S01 | Scaffold the Next.js app               | ✅ Done | 2026-12-08 | Earlier scaffold (`d2ccd6a`, `165db7a`) moved to `src/app`. Tailwind was already installed with the Turbopack loader; it is configured in S03. `tsc` needs `next typegen` first on a clean checkout (handled in S02) |
 | P1-S02 | Linting, formatting and scripts        | ⬜ Todo |      |       |
 | P1-S03 | Tailwind v4 theme and fonts            | ⬜ Todo |      |       |
 | P1-S04 | Test setup                             | ⬜ Todo |      |       |

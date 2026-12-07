@@ -1,5 +1,7 @@
 export default function Home() {
   return (
-    <main></main>
+    <main>
+      <h1>Job Feed</h1>
+    </main>
   );
 }
