@@ -1,4 +1,4 @@
-Test Issues:
+Bugs:
 
 - **City normalization (`normalize_city`):** Only stripped whitespace without lowercasing, so capitalized inputs like `"Bangalore"` missed `CITY_ALIASES`; fixed by using `city.strip().lower()` before the alias lookup.
 - **Experience parsing (`min_years`):** Returned `int(nums[-1])` (the highest number in ranges like `"0-2 yrs"`), dropping freshers; fixed by returning `min(int(n) for n in nums) if nums else None`.
