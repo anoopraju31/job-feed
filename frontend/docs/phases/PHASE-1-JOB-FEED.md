@@ -1,0 +1,585 @@
+# PHASE-1-JOB-FEED.md
+
+> **Phase:** 1 — Job Feed
+> **Branch:** `phase-1/job-feed`
+> **Status:** see `PROGRESS.md`
+> **Related:** `ROADMAP.md` Section 3 (goal and scope), `ARCHITECTURE.md`, `DESIGN.md`, `CONVENTIONS.md`
+
+---
+
+## 1. Overview
+
+### Goal
+
+A mobile-first home page where a user can scroll through all jobs, narrow them down with search and filters, and open any job on the employer's site.
+
+### In scope
+
+- Project setup: Next.js App Router, TypeScript, Tailwind CSS v4 theme, Redux Toolkit, tooling and tests
+- Job feed with infinite scroll
+- Search (title and company)
+- Filters: city and experience
+- Loading, empty, error and end-of-list states
+- Light and dark mode from the device setting
+- Accessibility to WCAG 2.2 AA
+
+### Out of scope
+
+See `ROADMAP.md` Section 3. In short: no job detail page, no URL-synced filters, no sorting, no theme toggle, no accounts.
+
+---
+
+## 2. User stories and acceptance criteria
+
+Each criterion has an ID (`AC-x.y`). Steps in Section 5 list the criteria they deliver, and the phase is done when every criterion is met.
+
+### US-1 Browse jobs
+
+> As a job seeker, I want to see a list of jobs when I open the site, so I can see what's available.
+
+| ID     | Acceptance criterion                                                                                           |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| AC-1.1 | Opening `/` shows 4 skeleton cards, then the first page of jobs.                                               |
+| AC-1.2 | Each card shows company (with initials avatar), title, city, experience and posted date ("Posted 7 days ago"). |
+| AC-1.3 | Experience "Internship" is shown with the primary tint; other values use the neutral tag.                      |
+| AC-1.4 | Tapping or clicking anywhere on a card opens the job's `url` in a new tab.                                     |
+| AC-1.5 | The header shows the total job count from the API (for example "206 jobs"), using tabular numbers.             |
+| AC-1.6 | Jobs are shown in the order the API returns them, with no duplicates (de-duplicated by `id`).                  |
+
+### US-2 Infinite scroll
+
+> As a job seeker, I want more jobs to load as I scroll, so I don't have to click through pages.
+
+| ID     | Acceptance criterion                                                                                                                      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-2.1 | When the user scrolls within 400px of the bottom, the next page loads automatically.                                                      |
+| AC-2.2 | While the next page loads, 2 skeleton cards show below the last card. Already loaded cards stay in place.                                 |
+| AC-2.3 | Only one page request is in flight at a time.                                                                                             |
+| AC-2.4 | If the first page doesn't fill the screen, more pages load until it does or there are no more.                                            |
+| AC-2.5 | After the last page, the list shows "You've reached the end · N jobs" and makes no more requests.                                         |
+| AC-2.6 | If a next page fails, the list shows "Couldn't load more jobs" with Retry. Loaded cards stay. No automatic retries. Retry loads the page. |
+
+### US-3 Search
+
+> As a job seeker, I want to search by job title or company, so I can find relevant jobs quickly.
+
+| ID     | Acceptance criterion                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------ |
+| AC-3.1 | Typing in the search box updates results 300ms after the user stops typing. Typing quickly sends only one request. |
+| AC-3.2 | Leading and trailing spaces are ignored. An empty search shows all jobs.                                           |
+| AC-3.3 | While new results load, the previous list stays visible but dimmed.                                                |
+| AC-3.4 | When new results arrive, the list scrolls back to the top and the result count updates.                            |
+| AC-3.5 | The clear (×) button empties the search, shows all jobs and puts focus back in the input.                          |
+| AC-3.6 | Pressing Enter (or the keyboard's search key) applies the search immediately and doesn't reload the page.          |
+
+### US-4 Filter
+
+> As a job seeker, I want to filter by city and experience, so I only see jobs that fit me.
+
+| ID     | Acceptance criterion                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| AC-4.1 | **Mobile (< 768px):** a "Filters" button opens a bottom sheet with City and Experience groups.                                 |
+| AC-4.2 | In the sheet, choices are drafts. "Show jobs" applies them and closes the sheet. Closing without applying discards the drafts. |
+| AC-4.3 | **Desktop (≥ 768px):** "City" and "Experience" chips each open a popover. Choices apply immediately.                           |
+| AC-4.4 | More than one value can be chosen in each group. Results match any chosen city **and** any chosen experience.                  |
+| AC-4.5 | The Filters button and chips show how many values are active (for example "Filters, 2 active").                                |
+| AC-4.6 | "Clear all" removes every filter.                                                                                              |
+| AC-4.7 | Search and filters work together.                                                                                              |
+| AC-4.8 | If the city list has more than 8 options, a small search box above it narrows the options.                                     |
+
+### US-5 Empty and error states
+
+> As a job seeker, I want clear messages when there's nothing to show or something goes wrong, so I know what to do next.
+
+| ID     | Acceptance criterion                                                                                                          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| AC-5.1 | When a search or filter returns no jobs: "No jobs match your search" with a "Clear search & filters" button that resets both. |
+| AC-5.2 | When there are no jobs at all (no search or filters): "No jobs posted yet", with no button.                                   |
+| AC-5.3 | When the first page fails: "Something went wrong" with a Retry button that loads it again.                                    |
+| AC-5.4 | A response missing `jobs` or `total_pages` is treated as an error, not a crash.                                               |
+
+### US-6 Quality (applies to every story)
+
+| ID     | Acceptance criterion                                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-6.1 | Works from 320px wide with no horizontal scroll, and at 200% zoom.                                                                                          |
+| AC-6.2 | Follows the device's light or dark setting, with correct colors on first paint and no flash.                                                                |
+| AC-6.3 | Everything works with a keyboard: visible focus ring, logical tab order, `Esc` closes the sheet and popovers, focus returns to the button that opened them. |
+| AC-6.4 | A screen reader announces loading, the result count after a search or filter change, empty and error states.                                                |
+| AC-6.5 | With reduced motion turned on, nothing animates (sheet, shimmer, transitions).                                                                              |
+| AC-6.6 | All text and control contrast meets WCAG 2.2 AA (`DESIGN.md` Section 3.2).                                                                                  |
+| AC-6.7 | No layout shift when skeletons are replaced by cards, or when fonts load.                                                                                   |
+| AC-6.8 | No console errors or hydration warnings.                                                                                                                    |
+
+---
+
+## 3. Data contract
+
+Full details: `ARCHITECTURE.md` Section 6 (types, RTK Query) and Section 9 (backend).
+
+**Request**
+
+```
+GET {NEXT_PUBLIC_API_BASE_URL}/jobs?page=1&limit=20&q=<text>&city=<c>&city=<c>&experience=<e>
+```
+
+**Response** (confirmed from sample)
+
+```json
+{
+  "jobs": [
+    {
+      "id": "J051",
+      "title": "Associate Product Manager",
+      "company": "Orbit Retail",
+      "city": "Gurugram",
+      "experience": "Internship",
+      "posted_on": "2026-11-30",
+      "url": "https://jobs.example.com/51"
+    }
+  ],
+  "total_jobs": 206,
+  "page": 1,
+  "limit": 1,
+  "total_pages": 206
+}
+```
+
+**Filter options** (until the backend confirms a source)
+
+Stored as constants in `src/lib/filterOptions.ts`, so they're easy to replace with an API call later.
+
+| Filter     | Values                                                       | Status                                                                                  |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| City       | Taken from the fixture data (for example Gurugram, …)        | ❓ Assumption. Replace when the backend confirms (`ARCHITECTURE.md` Section 14, item 5) |
+| Experience | `Internship` plus the other values found in the fixture data | ❓ Assumption. Replace when confirmed (item 4)                                          |
+
+The fixture file (`src/mocks/fixtures/jobs.json`) is built from the backend's sample data. If only one sample job is available, the fixture is generated to 206 jobs with a small, varied set of cities and experience levels, so paging, search and filters can be tested.
+
+---
+
+## 4. Component breakdown
+
+Visual specs are in `DESIGN.md` Section 5. This section covers responsibility and props.
+
+```
+HomePage                          ("use client") page layout
+├── JobFeedHeader                 title, count, controls; sticky
+│   ├── JobSearch                 local input → debounced dispatch(searchChanged)
+│   └── JobFilter                 chooses FilterSheet (mobile) or FilterPopover chips (≥ md)
+│       ├── FilterSheet           draft state → dispatch(filtersApplied)
+│       └── FilterPopover         dispatch(filterToggled) immediately
+└── JobListingsWrapper            reads query + slice, picks which state to render
+    ├── JobListingsLoading        4 (or 2) skeletons
+    │   └── SkeletonJobListingCard
+    ├── NoJobListings             empty variants
+    ├── JobListingsError          first-page error + retry
+    └── JobListings               list + sentinel
+        ├── JobListingCard        one job
+        └── ListFooter            next-page loading / retry / end
+```
+
+| Component                | Reads store                    | Dispatches                         | Props                                                                            |
+| ------------------------ | ------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `HomePage`               | —                              | —                                  | —                                                                                |
+| `JobFeedHeader`          | `total_jobs` via query (count) | —                                  | —                                                                                |
+| `JobSearch`              | `search`                       | `searchChanged`                    | —                                                                                |
+| `JobFilter`              | `filters`, active count        | —                                  | —                                                                                |
+| `FilterSheet`            | `filters` (initial draft)      | `filtersApplied`, `filtersCleared` | `open`, `onClose`                                                                |
+| `FilterPopover`          | `filters[key]`                 | `filterToggled`, `filtersCleared`  | `filterKey: "city" \| "experience"`, `label`, `options`                          |
+| `JobListingsWrapper`     | query args, query state        | `feedReset`                        | —                                                                                |
+| `JobListingsLoading`     | —                              | —                                  | `count: number`                                                                  |
+| `SkeletonJobListingCard` | —                              | —                                  | —                                                                                |
+| `NoJobListings`          | —                              | —                                  | `variant: "no-results" \| "no-jobs"`, `onReset?: () => void`                     |
+| `JobListingsError`       | —                              | —                                  | `onRetry: () => void`                                                            |
+| `JobListings`            | —                              | —                                  | `jobs: Job[]`, `isDimmed: boolean`, `footer: ReactNode`, `sentinelRef`           |
+| `JobListingCard`         | —                              | —                                  | `job: Job`                                                                       |
+| `ListFooter`             | —                              | —                                  | `state: "loading" \| "error" \| "end" \| "idle"`, `totalJobs: number`, `onRetry` |
+
+Shared UI in `components/ui/`: `Button`, `Tag`, `Chip`, `Sheet`, `Popover`, `VisuallyHidden`, `LiveRegion`.
+
+---
+
+## 5. Implementation steps
+
+Rules for every step are in `CONVENTIONS.md` Section 1 and Section 2: implement → `npm run verify` → manual checks → review → commit (code + step log + `PROGRESS.md`) → next step.
+
+Each step lists:
+
+- **Goal:** what it achieves
+- **Files:** created (+) or changed (~)
+- **Details:** what to build
+- **Verify:** step-specific checks, on top of `npm run verify`
+- **Delivers:** acceptance criteria completed (partly or fully)
+- **Commit:** the message
+
+---
+
+### Stage A — Foundation
+
+#### P1-S01 Scaffold the Next.js app
+
+- **Goal:** A running Next.js app with the agreed folder layout.
+- **Files:** + `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `.gitignore`, `.nvmrc`, `.env.example`
+- **Details:**
+  - `npx create-next-app@latest` with TypeScript, App Router, `src/` folder, ESLint, `@/*` import alias. Tailwind is added in S03, not here.
+  - Remove the starter content. `page.tsx` renders a plain "Job Feed" heading.
+  - `tsconfig`: `strict`, `noUncheckedIndexedAccess`.
+  - `package.json`: `engines` (Node ≥ 20) and `packageManager` (npm).
+  - `.env.example` lists `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_API_MOCKING`.
+- **Verify:** `npm run dev` shows the heading at `localhost:3000`. `npm run build` succeeds.
+- **Delivers:** —
+- **Commit:** `chore(setup): scaffold next.js app router project [P1-S01]`
+
+#### P1-S02 Linting, formatting and scripts
+
+- **Goal:** Code quality tools and the `verify` script from `CONVENTIONS.md` Section 8.
+- **Files:** ~ `package.json`, ~ `eslint.config.mjs`, + `.prettierrc`, + `.prettierignore`
+- **Details:**
+  - Prettier, with `prettier-plugin-tailwindcss` (it will sort classes once Tailwind is added).
+  - ESLint: `next/core-web-vitals`, `next/typescript`, import order rule, `--max-warnings 0`.
+  - Scripts: `lint`, `typecheck`, `format`, `format:check`, `verify` (`test` is added in S04; until then `verify` skips it).
+- **Verify:** `npm run verify` passes. Breaking import order or adding an unused variable makes `npm run lint` fail.
+- **Delivers:** —
+- **Commit:** `chore(setup): add eslint, prettier and verify script [P1-S02]`
+
+#### P1-S03 Tailwind v4 theme and fonts
+
+- **Goal:** The full design system available as Tailwind classes, in light and dark mode.
+- **Files:** + `postcss.config.mjs`, + `src/app/globals.css`, + `src/app/fonts.ts`, ~ `src/app/layout.tsx`, ~ `src/app/page.tsx`
+- **Details:**
+  - Install `tailwindcss`, `@tailwindcss/postcss`.
+  - `globals.css` exactly as `DESIGN.md` Section 3.7. Fraunces and Geist through `next/font` (`DESIGN.md` Section 2).
+  - `page.tsx` temporarily shows a **token preview**: every color swatch, every text size, radius and shadow, a focus-ring sample. It's replaced in S16.
+- **Verify:**
+  - Every class in `DESIGN.md` Section 3.1–3.6 renders (check the preview).
+  - Switching the device to dark changes every color, with no flash on reload.
+  - A default class like `bg-red-500` or `text-xl` produces **no** CSS (default palette and type scale are removed).
+  - `text-page-title` is 28px at 360px wide and 36px at 768px.
+  - Network tab: no requests to Google Fonts.
+- **Delivers:** AC-6.2 (partly), AC-6.6 (partly)
+- **Commit:** `chore(theme): configure tailwind v4 theme and fonts [P1-S03]`
+
+#### P1-S04 Test setup
+
+- **Goal:** Unit and component tests can run, with MSW ready.
+- **Files:** + `vitest.config.ts`, + `src/test/setup.ts`, + `src/test/utils.tsx`, + `src/mocks/server.ts`, + `src/mocks/handlers.ts` (empty list), ~ `package.json`
+- **Details:**
+  - Vitest, jsdom, React Testing Library, `@testing-library/jest-dom`, `@testing-library/user-event`, MSW.
+  - `setup.ts` starts the MSW server before tests, resets handlers after each, and fails on any unhandled request.
+  - `utils.tsx`: a placeholder `render` wrapper (the store is added in S07).
+  - Scripts: `test`, `test:watch`. Add `test` to `verify`.
+  - One small sample test to prove the setup.
+- **Verify:** `npm test` passes. A test that makes an unmocked request fails with a clear message.
+- **Delivers:** —
+- **Commit:** `chore(test): set up vitest, testing library and msw [P1-S04]`
+
+#### P1-S05 Types, config and fixtures
+
+- **Goal:** Shared types, environment config and test data.
+- **Files:** + `src/types/job.ts`, + `src/config/env.ts`, + `src/lib/cn.ts`, + `src/lib/filterOptions.ts`, + `src/mocks/fixtures/jobs.json`, + tests
+- **Details:**
+  - `Job`, `JobsResponse`, `JobsQueryArgs` as `ARCHITECTURE.md` Section 6.1.
+  - `env.ts` reads `NEXT_PUBLIC_API_BASE_URL` and throws if it's missing or not a URL.
+  - `cn.ts` with the `tailwind-merge` config from `DESIGN.md` Section 8.2 (install `clsx`, `tailwind-merge`).
+  - `jobs.json`: 206 jobs in the backend's shape, newest first (Section 3).
+  - `filterOptions.ts`: city and experience lists from the fixture data.
+- **Verify:** Tests: `env` throws on missing or invalid URL; `cn("text-card-title", "text-ink")` keeps **both** classes; `cn("p-4", "p-6")` keeps only `p-6`.
+- **Delivers:** —
+- **Commit:** `feat(setup): add job types, env config and fixtures [P1-S05]`
+
+#### P1-S06 Helper functions
+
+- **Goal:** Pure helpers used by the UI and the API layer.
+- **Files:** + `src/lib/formatPostedOn.ts`, + `src/lib/getInitials.ts`, + `src/lib/buildJobsQuery.ts`, + tests for each
+- **Details:**
+  - `formatPostedOn(date, today)`: "Posted today", "Posted yesterday", "Posted N days ago" up to 30, then "Posted 30 Nov 2026". `today` is a parameter so tests don't depend on the clock.
+  - `getInitials("Orbit Retail")` → "OR"; one word → first letter; ignores extra spaces.
+  - `buildJobsQuery(args, page, limit)`: always `page` and `limit`; `q` only when not empty (trimmed); repeated `city` and `experience`; values sorted (`ARCHITECTURE.md` Section 6.3).
+- **Verify:** Tests cover every rule above, including future dates, empty company names and special characters in search.
+- **Delivers:** AC-1.2 (partly), AC-3.2 (partly)
+- **Commit:** `feat(lib): add date, initials and query helpers [P1-S06]`
+
+---
+
+### Stage B — Data layer
+
+#### P1-S07 Redux store and jobFeed slice
+
+- **Goal:** A per-request store with search and filter state.
+- **Files:** + `src/store/index.ts`, + `src/store/hooks.ts`, + `src/store/StoreProvider.tsx`, + `src/store/slices/jobFeedSlice.ts`, ~ `src/app/layout.tsx`, ~ `src/test/utils.tsx`, + tests
+- **Details:**
+  - `makeStore`, typed hooks, `StoreProvider` (`ARCHITECTURE.md` Section 5.1). Wrap `children` in `layout.tsx`.
+  - Slice actions and selectors from `ARCHITECTURE.md` Section 5.3.
+  - `renderWithStore(ui, { preloadedState })` in test utils.
+- **Verify:**
+  - Reducer tests for each action. `searchChanged("  pm ")` stores `"pm"`.
+  - `selectJobsQueryArgs` returns the **same object** when unrelated state changes.
+  - `selectActiveFilterCount` counts values across both groups.
+  - The app still renders with no hydration warnings.
+- **Delivers:** —
+- **Commit:** `feat(store): add redux store and job feed slice [P1-S07]`
+
+#### P1-S08 Jobs API and MSW handlers
+
+- **Goal:** The RTK Query infinite query, tested against MSW.
+- **Files:** + `src/store/api/jobsApi.ts`, ~ `src/store/index.ts`, ~ `src/mocks/handlers.ts`, + tests
+- **Details:**
+  - `getJobs` infinite query (`ARCHITECTURE.md` Section 6.2), `timeout: 10_000`.
+  - `transformResponse` with a type guard: missing `jobs` or `total_pages` → error.
+  - MSW handler for `GET {base}/jobs`: paging, search (title or company, case-insensitive), `city` and `experience` (repeatable), stable order, `?__fail=1`, `?__fail=next` (`ARCHITECTURE.md` Section 9.5).
+- **Verify:**
+  - `getNextPageParam` returns `page + 1`, and `undefined` on the last page.
+  - Hook test: loads page 1, then page 2 on `fetchNextPage`, then reports `hasNextPage: false` on the last page.
+  - Different args create separate cache entries; the same filters in a different order reuse one.
+  - A bad response shape gives an error state.
+- **Delivers:** AC-2.5 (partly), AC-4.4 (partly), AC-5.4
+- **Commit:** `feat(api): add jobs infinite query with msw handlers [P1-S08]`
+
+#### P1-S09 MSW in the browser for development
+
+- **Goal:** The app can run without the backend.
+- **Files:** + `src/mocks/browser.ts`, + `src/mocks/MockProvider.tsx`, + `public/mockServiceWorker.js`, ~ `src/app/layout.tsx`
+- **Details:**
+  - When `NEXT_PUBLIC_API_MOCKING=enabled` and not production, start the MSW worker before rendering children, using the same handlers as tests.
+  - The mock code is loaded with a dynamic import, so it isn't in production bundles.
+- **Verify:**
+  - With the flag on, requests to `/jobs` are answered by MSW (shown in the console).
+  - With the flag off, requests go to `NEXT_PUBLIC_API_BASE_URL`.
+  - `npm run build` output doesn't include MSW code.
+- **Delivers:** —
+- **Commit:** `chore(mocks): add optional msw browser worker for dev [P1-S09]`
+
+---
+
+### Stage C — Listing UI
+
+#### P1-S10 Shared UI basics
+
+- **Goal:** The small building blocks used by every feature component.
+- **Files:** + `src/components/ui/Button`, `Tag`, `Chip`, `VisuallyHidden`, `LiveRegion` (each with `index.tsx` and test)
+- **Details:**
+  - `Button`: `primary`, `secondary`, `text` variants (`DESIGN.md` Section 5.10), `className` merged with `cn()`.
+  - `Tag`: `neutral` and `primary` tones, optional icon.
+  - `Chip`: toggle with `aria-pressed` and a check icon when on.
+  - `LiveRegion`: polite `role="status"`, visually hidden.
+  - Install `lucide-react`.
+- **Verify:** Tests for variants, `aria-pressed`, and that a passed `className` overrides a default. Check focus ring and 44px touch area by hand.
+- **Delivers:** AC-6.3 (partly)
+- **Commit:** `feat(ui): add button, tag, chip and live region [P1-S10]`
+
+#### P1-S11 JobListingCard
+
+- **Goal:** One job card, exactly as `DESIGN.md` Section 5.5.
+- **Files:** + `.../JobListings/JobListingCard/index.tsx`, + test
+- **Details:** Avatar initials, company, external icon, title (2-line clamp), city and experience tags, posted date in `<time>`, whole-card link to `url` in a new tab with "(opens in new tab)" for screen readers. Wrapped in `React.memo`.
+- **Verify:**
+  - Test: renders every field; link has the job title as its name, `target="_blank"` and `rel="noopener noreferrer"`; Internship uses the primary tone.
+  - By hand: whole card is clickable; focus ring surrounds the card; long titles clamp; 360px and dark mode look right.
+- **Delivers:** AC-1.2, AC-1.3, AC-1.4
+- **Commit:** `feat(card): add job listing card [P1-S11]`
+
+#### P1-S12 Skeletons and loading
+
+- **Goal:** Loading placeholders that match the card.
+- **Files:** + `.../JobListingsLoading/index.tsx`, + `.../SkeletonJobListingCard/index.tsx`, + tests
+- **Details:** `DESIGN.md` Section 5.6 and 5.7. `count` prop (4 or 2). Group is `aria-hidden`; a visually hidden status says "Loading jobs".
+- **Verify:** Put a skeleton next to a real card: same height and padding (no layout shift). Shimmer stops with reduced motion.
+- **Delivers:** AC-1.1 (partly), AC-6.5 (partly), AC-6.7 (partly)
+- **Commit:** `feat(feed): add skeleton loading cards [P1-S12]`
+
+#### P1-S13 Empty and error states
+
+- **Goal:** Messages for no results and failures.
+- **Files:** + `.../NoJobListings/index.tsx`, + `.../JobListingsError/index.tsx`, + tests
+- **Details:** `DESIGN.md` Section 5.8 and 5.9. `NoJobListings` variants `no-results` (with reset button) and `no-jobs` (no button). `JobListingsError` with Retry.
+- **Verify:** Tests: correct heading, body and button for each variant; buttons call their handlers.
+- **Delivers:** AC-5.1 (partly), AC-5.2 (partly), AC-5.3 (partly)
+- **Commit:** `feat(feed): add empty and error states [P1-S13]`
+
+#### P1-S14 JobListings and ListFooter
+
+- **Goal:** The list itself and its footer states.
+- **Files:** + `.../JobListings/index.tsx`, + `.../JobListings/ListFooter/index.tsx`, + tests
+- **Details:**
+  - `<ul role="list">` of cards keyed by `job.id`, `gap-3 md:gap-4`, dimmed (`opacity-50`, `aria-busy`) when `isDimmed`.
+  - Sentinel element after the last card (attached through `sentinelRef`).
+  - `ListFooter` states: `loading` (2 skeletons), `error` (message + Retry), `end` ("You've reached the end · N jobs"), `idle` (nothing).
+- **Verify:** Tests for each footer state and for the dimmed state.
+- **Delivers:** AC-2.2 (partly), AC-2.5 (partly), AC-2.6 (partly), AC-3.3 (partly)
+- **Commit:** `feat(feed): add job list and list footer [P1-S14]`
+
+#### P1-S15 useInfiniteScroll hook
+
+- **Goal:** Load the next page when the sentinel is near the screen.
+- **Files:** + `src/hooks/useInfiniteScroll.ts`, + test
+- **Details:** `ARCHITECTURE.md` Section 7. `IntersectionObserver` with `rootMargin: "400px"`; calls `onLoadMore` only when `enabled`; disconnects on unmount.
+- **Verify:** Tests with a mocked `IntersectionObserver`: calls when visible and enabled; doesn't call when disabled; re-checks when `enabled` turns true while the sentinel is still visible (fills tall screens).
+- **Delivers:** AC-2.1 (partly), AC-2.3 (partly), AC-2.4 (partly)
+- **Commit:** `feat(hooks): add useInfiniteScroll [P1-S15]`
+
+#### P1-S16 JobListingsWrapper and HomePage
+
+- **Goal:** A working feed on the home page. **First end-to-end usable version.**
+- **Files:** + `.../JobListingsWrapper/index.tsx`, + `src/components/pages/HomePage/index.tsx`, ~ `src/app/page.tsx` (token preview removed), + tests
+- **Details:**
+  - Wrapper picks the state from the query exactly as `ARCHITECTURE.md` Section 8. De-duplicates jobs by `id` (Section 6.4). Connects `useInfiniteScroll`.
+  - `HomePage` (`"use client"`): `<header>` placeholder with the title, `<main>` with the wrapper, `max-w-feed` layout.
+  - `LiveRegion` announces "Loading jobs", "N jobs found", empty and error messages.
+- **Verify:**
+  - Component tests with MSW: first load → skeletons → cards; scroll → page 2; last page → end message; `__fail=1` → error → Retry works; `__fail=next` → footer error → Retry works; empty response → no-jobs state.
+  - By hand (MSW dev mode): scroll all 206 jobs; Network tab shows one request at a time and none after the last page.
+- **Delivers:** AC-1.1, AC-1.6, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-5.2, AC-5.3, AC-6.4 (partly), AC-6.7
+- **Commit:** `feat(feed): wire job feed with infinite scroll on home page [P1-S16]`
+
+---
+
+### Stage D — Header, search and filters
+
+#### P1-S17 JobFeedHeader
+
+- **Goal:** The sticky header with title and result count.
+- **Files:** + `.../JobFeedHeader/index.tsx`, ~ `HomePage/index.tsx`, + test
+- **Details:** `DESIGN.md` Section 5.2. Title (`<h1>`), count from `total_jobs` (hidden during first load), controls row slot. Sticky; on mobile the title collapses on scroll and the controls row stays.
+- **Verify:** Count shows "206 jobs" with tabular numbers. Header stays on top while scrolling at 360px and 1280px. Title collapse doesn't cause content to jump.
+- **Delivers:** AC-1.5
+- **Commit:** `feat(header): add sticky job feed header with count [P1-S17]`
+
+#### P1-S18 JobSearch
+
+- **Goal:** Debounced search.
+- **Files:** + `src/hooks/useDebouncedValue.ts`, + `.../JobSearch/index.tsx`, ~ `JobFeedHeader`, ~ `JobListingsWrapper` (scroll to top on args change), + tests
+- **Details:** `DESIGN.md` Section 5.3. Local input state, 300ms debounce, then `searchChanged`. Enter applies immediately. Clear button. On new args: list dims, then scrolls to top when results arrive.
+- **Verify:**
+  - Tests: typing "product" quickly sends one request with `q=product`; Enter skips the wait; clear resets and refocuses; spaces-only search sends no `q`.
+  - By hand: no iOS zoom on focus (16px input); dimmed list while loading; result count announced.
+- **Delivers:** AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6
+- **Commit:** `feat(search): add debounced job search [P1-S18]`
+
+#### P1-S19 Sheet and Popover primitives
+
+- **Goal:** Accessible overlays for the filter UI.
+- **Files:** + `src/components/ui/Sheet/index.tsx`, + `src/components/ui/Popover/index.tsx`, + `src/hooks/useMediaQuery.ts`, + tests
+- **Details:**
+  - `Sheet`: native `<dialog>` opened with `showModal()` (built-in focus trap, `Esc`, backdrop), `DESIGN.md` Section 5.4 styling, slide-up with `motion-safe:`, returns focus to the trigger on close, locks page scroll while open.
+  - `Popover`: trigger button + panel positioned under it; closes on `Esc`, outside click and focus leaving; `aria-expanded` and `aria-controls`.
+  - `useMediaQuery("(min-width: 48rem)")`, SSR-safe (assumes mobile until mounted).
+- **Verify:** Tests: open, `Esc` closes, focus returns to trigger, outside click closes popover. By hand with keyboard only, and with reduced motion.
+- **Delivers:** AC-6.3 (partly), AC-6.5 (partly)
+- **Commit:** `feat(ui): add sheet and popover overlays [P1-S19]`
+
+#### P1-S20 JobFilter — mobile sheet
+
+- **Goal:** Filters on phones.
+- **Files:** + `.../JobFilter/index.tsx`, + `.../JobFilter/FilterSheet/index.tsx`, ~ `JobFeedHeader`, + tests
+- **Details:** `DESIGN.md` Section 5.4 (mobile). Filters button with active count badge. Sheet with City (checkbox list, with search box when more than 8 options) and Experience (chips). Draft state; "Show jobs" dispatches `filtersApplied`; "Clear all" clears the draft; closing discards it.
+- **Verify:**
+  - Tests: choosing then closing changes nothing; choosing then "Show jobs" sends the right `city` and `experience` params; count badge and accessible name ("Filters, 2 active") update; Clear all works.
+  - By hand at 360px: sheet fits, footer buttons always visible, list behind doesn't scroll.
+- **Delivers:** AC-4.1, AC-4.2, AC-4.4, AC-4.5, AC-4.6 (partly), AC-4.7, AC-4.8
+- **Commit:** `feat(filter): add mobile filter sheet [P1-S20]`
+
+#### P1-S21 JobFilter — desktop popovers
+
+- **Goal:** Filters on larger screens.
+- **Files:** + `.../JobFilter/FilterPopover/index.tsx`, ~ `JobFilter/index.tsx`, + tests
+- **Details:** `DESIGN.md` Section 5.4 (desktop). From 768px, `JobFilter` shows "City ▾" and "Experience ▾" chips instead of the Filters button. Each opens a popover; choices dispatch `filterToggled` immediately. Chip label shows the count when active. "Clear all" text button when any filter is active.
+- **Verify:**
+  - Tests: toggling a value updates the request immediately; count shows on the chip; Clear all resets both groups.
+  - By hand: resizing across 768px swaps between the button and chips with no errors and keeps applied filters.
+- **Delivers:** AC-4.3, AC-4.5, AC-4.6
+- **Commit:** `feat(filter): add desktop filter popovers [P1-S21]`
+
+#### P1-S22 Empty-state reset
+
+- **Goal:** The "no results" state works with real search and filters.
+- **Files:** ~ `JobListingsWrapper`, ~ `JobSearch` (clears local input on reset), + tests
+- **Details:** Show the `no-results` variant when search or filters are active and nothing matches; otherwise `no-jobs`. "Clear search & filters" dispatches `feedReset` and empties the search box.
+- **Verify:** Test: search for something that doesn't exist → no-results state → reset → all jobs back and search box empty.
+- **Delivers:** AC-5.1, AC-5.2
+- **Commit:** `feat(feed): reset search and filters from empty state [P1-S22]`
+
+---
+
+### Stage E — Close the phase
+
+#### P1-S23 End-to-end tests
+
+- **Goal:** Automated checks of the whole feature in a real browser.
+- **Files:** + `playwright.config.ts`, + `e2e/feed.spec.ts`, + `e2e/search-filter.spec.ts`, + `e2e/states.spec.ts`, ~ `package.json`
+- **Details:**
+  - Playwright with two projects: Pixel 7 (mobile) and Desktop Chrome. Runs against `next dev` with MSW enabled.
+  - Covers: first load, scroll to the end, search, mobile sheet filters, desktop popover filters, combined search + filter, no-results reset, first-page and next-page errors with retry, dark mode, keyboard-only filter flow, no console errors.
+  - Script: `e2e`.
+- **Verify:** `npm run e2e` passes on both projects, three times in a row (no flaky tests).
+- **Delivers:** Confirms every AC
+- **Commit:** `test(e2e): add playwright tests for job feed [P1-S23]`
+
+#### P1-S24 Accessibility and quality review
+
+- **Goal:** Check the phase against AC-6.x and fix what's found.
+- **Files:** fixes as needed
+- **Details:** Run Lighthouse (mobile) and axe DevTools on the home page in light and dark mode. Check 320px width, 200% zoom, reduced motion, keyboard-only use, a screen reader pass (VoiceOver or TalkBack) through search, filters and scrolling.
+- **Verify:** Lighthouse Accessibility = 100, Performance ≥ 90 (mobile), CLS < 0.1; no axe violations. Findings and fixes listed in the step log notes.
+- **Delivers:** AC-6.1 – AC-6.8
+- **Commit:** `fix(a11y): address phase 1 accessibility review [P1-S24]`
+
+#### P1-S25 Backend contract check and phase close
+
+- **Goal:** Confirm it works with the real backend, then close the phase.
+- **Files:** ~ `lib/buildJobsQuery.ts`, `mocks/handlers.ts`, `lib/filterOptions.ts` (only if the contract differs), ~ `docs/*`
+- **Details:**
+  - Point `NEXT_PUBLIC_API_BASE_URL` at staging, MSW off. Check search, each filter, combined filters and paging to the last page.
+  - Apply any confirmed backend answers (`ARCHITECTURE.md` Section 14) and move them to the decision log.
+  - Run the phase checklist in `CONVENTIONS.md` Section 7. Update `PROGRESS.md` (✅ Done), `ROADMAP.md`, and this doc. Merge the branch to `main`.
+- **Verify:** Every item in the "phase is done" checklist is ticked.
+- **Delivers:** Phase complete
+- **Commit:** `docs(progress): close phase 1 [P1-S25]`
+
+---
+
+## 6. Blocked-by summary
+
+Steps that need a backend answer before they can be **fully** completed. Each can still be built and tested against MSW; only the final check depends on the answer.
+
+| Step           | Needs                               | `ARCHITECTURE.md` Section 14 item |
+| -------------- | ----------------------------------- | --------------------------------- |
+| P1-S08         | Param names and multi-value format  | 2                                 |
+| P1-S20, P1-S21 | Experience values, city list source | 4, 5                              |
+| P1-S25         | Staging URL, CORS                   | 1, 6                              |
+
+---
+
+## 7. Step log
+
+Updated in the same commit as each step (`CONVENTIONS.md` Section 6). Find a step's commit with `git log --oneline --grep "P1-S07"`.
+
+Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · `⏸ Blocked`
+
+| ID     | Step                                   | Status  | Date | Notes |
+| ------ | -------------------------------------- | ------- | ---- | ----- |
+| P1-S01 | Scaffold the Next.js app               | ⬜ Todo |      |       |
+| P1-S02 | Linting, formatting and scripts        | ⬜ Todo |      |       |
+| P1-S03 | Tailwind v4 theme and fonts            | ⬜ Todo |      |       |
+| P1-S04 | Test setup                             | ⬜ Todo |      |       |
+| P1-S05 | Types, config and fixtures             | ⬜ Todo |      |       |
+| P1-S06 | Helper functions                       | ⬜ Todo |      |       |
+| P1-S07 | Redux store and jobFeed slice          | ⬜ Todo |      |       |
+| P1-S08 | Jobs API and MSW handlers              | ⬜ Todo |      |       |
+| P1-S09 | MSW in the browser for development     | ⬜ Todo |      |       |
+| P1-S10 | Shared UI basics                       | ⬜ Todo |      |       |
+| P1-S11 | JobListingCard                         | ⬜ Todo |      |       |
+| P1-S12 | Skeletons and loading                  | ⬜ Todo |      |       |
+| P1-S13 | Empty and error states                 | ⬜ Todo |      |       |
+| P1-S14 | JobListings and ListFooter             | ⬜ Todo |      |       |
+| P1-S15 | useInfiniteScroll hook                 | ⬜ Todo |      |       |
+| P1-S16 | JobListingsWrapper and HomePage        | ⬜ Todo |      |       |
+| P1-S17 | JobFeedHeader                          | ⬜ Todo |      |       |
+| P1-S18 | JobSearch                              | ⬜ Todo |      |       |
+| P1-S19 | Sheet and Popover primitives           | ⬜ Todo |      |       |
+| P1-S20 | JobFilter — mobile sheet               | ⬜ Todo |      |       |
+| P1-S21 | JobFilter — desktop popovers           | ⬜ Todo |      |       |
+| P1-S22 | Empty-state reset                      | ⬜ Todo |      |       |
+| P1-S23 | End-to-end tests                       | ⬜ Todo |      |       |
+| P1-S24 | Accessibility and quality review       | ⬜ Todo |      |       |
+| P1-S25 | Backend contract check and phase close | ⬜ Todo |      |       |
