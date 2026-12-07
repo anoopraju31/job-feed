@@ -1,4 +1,4 @@
-import { render, type RenderOptions } from "@testing-library/react";
+import { render, renderHook, type RenderOptions } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 
@@ -33,6 +33,20 @@ export function renderWithStore(
     user: userEvent.setup(),
     ...render(ui, { wrapper: Wrapper, ...options }),
   };
+}
+
+/** Runs a hook inside a real Redux store. Returns the store for assertions. */
+export function renderHookWithStore<Result, Props>(
+  hook: (props: Props) => Result,
+  {
+    preloadedState,
+    store = makeStore(preloadedState),
+  }: { preloadedState?: Partial<RootState>; store?: AppStore } = {},
+) {
+  function Wrapper({ children }: { children: ReactNode }) {
+    return <Provider store={store}>{children}</Provider>;
+  }
+  return { store, ...renderHook(hook, { wrapper: Wrapper }) };
 }
 
 export * from "@testing-library/react";

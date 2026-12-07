@@ -1,9 +1,11 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
+import { jobsApi } from "./api/jobsApi";
 import jobFeedReducer from "./slices/jobFeedSlice";
 
 const rootReducer = combineReducers({
   jobFeed: jobFeedReducer,
+  [jobsApi.reducerPath]: jobsApi.reducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
@@ -16,6 +18,8 @@ export const makeStore = (preloadedState?: Partial<RootState>) =>
   configureStore({
     reducer: rootReducer,
     preloadedState,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware().concat(jobsApi.middleware),
   });
 
 export type AppStore = ReturnType<typeof makeStore>;
