@@ -218,7 +218,7 @@ RootState = {
 | `filtersCleared` | —                      | Resets `filters`                                   |
 | `feedReset`      | —                      | Resets `search` and `filters` (empty-state button) |
 
-Selectors: `selectJobsQueryArgs` (memoized with `createSelector`, so the query hook gets a stable object) and `selectActiveFilterCount`.
+Selectors: `selectJobsQueryArgs` (memoized with `createSelector`, so the query hook gets a stable object; it also **sorts** `city` and `experience`, see Section 6.3) and `selectActiveFilterCount`.
 
 ---
 
@@ -293,9 +293,10 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 **Query string format** (`lib/buildJobsQuery.ts`):
 
 - `page`, `limit` are always sent.
-- `q` is sent only when it isn't empty.
+- The search (`args.q`) is sent as `text`, only when it isn't empty after trimming.
 - `city` and `experience` are repeated for each value: `?city=Gurugram&city=Pune`.
-- Values are sorted before building the string, so the same filters in a different order hit the same cache entry.
+- Values are trimmed, de-duplicated and sorted, so the same filters always give the same URL.
+- **Cache key:** RTK Query builds the cache key from the args object, not the URL. So `selectJobsQueryArgs` sorts the arrays too; only then do the same filters chosen in a different order share one cache entry.
 
 ### 6.4 Combining pages
 
