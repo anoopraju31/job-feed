@@ -9,5 +9,7 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
     restoreMocks: true,
+    // src/config/env.ts validates this when imported. MSW handlers use the same base.
+    env: { NEXT_PUBLIC_API_BASE_URL: "https://api.test" },
   },
 });
