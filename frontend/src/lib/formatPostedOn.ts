@@ -25,6 +25,14 @@ function parseIsoDate(value: string): Date | null {
   return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
 }
 
+/** "2026-11-30" → "30 Nov 2026". Returns null when `postedOn` isn't a valid "YYYY-MM-DD" date. */
+export function formatFullDate(postedOn: string): string | null {
+  const posted = parseIsoDate(postedOn);
+  if (!posted) return null;
+  const month = MONTHS[posted.getUTCMonth()];
+  return `${posted.getUTCDate()} ${month} ${posted.getUTCFullYear()}`;
+}
+
 /**
  * "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days,
  * then "Posted 30 Nov 2026". Future dates also show the full date.
@@ -47,6 +55,5 @@ export function formatPostedOn(postedOn: string, today: Date): string | null {
   if (days === 1) return "Posted yesterday";
   if (days > 1 && days <= RELATIVE_UP_TO_DAYS) return `Posted ${days} days ago`;
 
-  const month = MONTHS[posted.getUTCMonth()];
-  return `Posted ${posted.getUTCDate()} ${month} ${posted.getUTCFullYear()}`;
+  return `Posted ${formatFullDate(postedOn)}`;
 }

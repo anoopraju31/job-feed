@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 
+import { JobListingCard } from "@/components/pages/HomePage/JobListingsWrapper/JobListings/JobListingCard";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Tag } from "@/components/ui/Tag";
@@ -42,6 +43,9 @@ const textSizes = [
   { name: "text-label", className: "text-label font-medium" },
   { name: "text-input", className: "text-input" },
 ] as const;
+
+// A fixed "today" so the page can be prerendered (Next.js rejects `new Date()`).
+const previewToday = new Date(2026, 11, 8);
 
 const radii = [
   { name: "rounded-button", className: "rounded-button" },
@@ -158,6 +162,55 @@ export default function Home() {
           <Chip pressed={false}>Fresher</Chip>
           <Chip pressed={false}>0-1 years</Chip>
         </div>
+      </Section>
+
+      <Section title="Job card (P1-S11)">
+        <ul role="list" className="flex flex-col gap-3 md:gap-4">
+          <li>
+            <JobListingCard
+              today={previewToday}
+              job={{
+                id: "P1",
+                title: "Associate Product Manager",
+                company: "Orbit Retail",
+                city: "Gurugram",
+                experience: "Internship",
+                posted_on: "2026-12-01",
+                url: "https://example.com/jobs/P1",
+              }}
+            />
+          </li>
+          <li>
+            <JobListingCard
+              today={previewToday}
+              job={{
+                id: "P2",
+                title:
+                  "Senior Associate, Product Strategy and Operations for Growth, Payments and Merchant Experience (Long Title Check)",
+                company:
+                  "A Company With An Unusually Long Registered Business Name Pvt Ltd",
+                city: "Bengaluru",
+                experience: "0-1 years",
+                posted_on: "2026-10-30",
+                url: "https://example.com/jobs/P2",
+              }}
+            />
+          </li>
+          <li>
+            <JobListingCard
+              today={previewToday}
+              job={{
+                id: "P3",
+                title: "Business Analyst (no link)",
+                company: "Acme",
+                city: "Remote",
+                experience: "Fresher",
+                posted_on: "2026-12-07",
+                url: "",
+              }}
+            />
+          </li>
+        </ul>
       </Section>
 
       <Section title="Focus and motion">

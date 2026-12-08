@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPostedOn } from "./formatPostedOn";
+import { formatFullDate, formatPostedOn } from "./formatPostedOn";
 
 // 8 Dec 2026, 10:00 local time
 const today = new Date(2026, 11, 8, 10, 0);
@@ -49,5 +49,17 @@ describe("formatPostedOn", () => {
     "not a date",
   ])("returns null for an invalid date (%j)", (postedOn) => {
     expect(formatPostedOn(postedOn, today)).toBeNull();
+  });
+});
+
+describe("formatFullDate", () => {
+  it("formats a date as day, short month and year", () => {
+    expect(formatFullDate("2026-11-30")).toBe("30 Nov 2026");
+    expect(formatFullDate("2027-01-05")).toBe("5 Jan 2027");
+  });
+
+  it("returns null for an invalid date", () => {
+    expect(formatFullDate("2026-02-30")).toBeNull();
+    expect(formatFullDate("yesterday")).toBeNull();
   });
 });
