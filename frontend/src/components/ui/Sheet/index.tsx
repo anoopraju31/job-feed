@@ -48,9 +48,12 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      // Esc closes the native dialog; tell the owner so its state follows.
       onClose={() => {
-        if (open) onClose();
+        // The "close" event is queued, so it can arrive after the dialog was
+        // opened again (Strict Mode's double effect in development closes
+        // and reopens it). Only a dialog that is still closed was really
+        // closed, for example by Esc.
+        if (open && !dialogRef.current?.open) onClose();
       }}
       // The panel fills the dialog, so a click that lands on the dialog
       // itself is a click on the backdrop.

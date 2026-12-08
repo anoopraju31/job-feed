@@ -12,7 +12,7 @@
 
 | Phase | Name     | Status         | Steps done | Started    | Completed | Branch             | Phase doc                                           |
 | ----- | -------- | -------------- | ---------- | ---------- | --------- | ------------------ | --------------------------------------------------- |
-| 1     | Job Feed | 🔄 In progress | 20 / 26    | 2026-12-08 | —         | `phase-1/job-feed` | [PHASE-1-JOB-FEED.md](./phases/PHASE-1-JOB-FEED.md) |
+| 1     | Job Feed | 🔄 In progress | 22 / 26    | 2026-12-08 | —         | `phase-1/job-feed` | [PHASE-1-JOB-FEED.md](./phases/PHASE-1-JOB-FEED.md) |
 
 "Steps done" shows `—` for the total until the phase doc's step list is approved.
 

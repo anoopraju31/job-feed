@@ -3,8 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Search, X } from "lucide-react";
 
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useAppDispatch } from "@/store/hooks";
-import { searchChanged } from "@/store/slices/jobFeedSlice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { searchChanged, selectSearch } from "@/store/slices/jobFeedSlice";
 
 /** How long typing must pause before the search runs (AC-3.1). */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -18,14 +18,26 @@ export function JobSearch() {
   const dispatch = useAppDispatch();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const committedSearch = useAppSelector(selectSearch);
+  // Starts from the committed search, so mounting never overwrites it.
+  const [text, setTextState] = useState(committedSearch);
   const debouncedText = useDebouncedValue(text, SEARCH_DEBOUNCE_MS);
 
+  // What's in the box right now, updated in the event handlers. The effect
+  // below can run after a newer Enter or clear has been handled (React may
+  // run it late, with the values of an older render), so it checks this
+  // rather than `text` from its own render.
+  const latestTextRef = useRef(text);
+  function setText(next: string) {
+    latestTextRef.current = next;
+    setTextState(next);
+  }
+
   useEffect(() => {
-    // Only when the debounced value is still what's in the box. Otherwise a
-    // late debounce could undo a newer Enter or clear.
-    if (debouncedText === text) dispatch(searchChanged(debouncedText));
-  }, [dispatch, debouncedText, text]);
+    if (debouncedText === latestTextRef.current) {
+      dispatch(searchChanged(debouncedText));
+    }
+  }, [dispatch, debouncedText]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

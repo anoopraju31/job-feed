@@ -451,13 +451,16 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 - **Sheet:** slides up from the bottom, `max-h-[85dvh]`, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
   - Body: scrollable filter groups.
-  - Sticky footer: "Clear all" (text button) and "Show N jobs" (primary, full width).
-- Filters are applied when "Show N jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing.
+  - Sticky footer: "Clear all" (text button, clears the draft only, disabled when the draft is empty) and "Show jobs" (primary, fills the rest of the row).
+- Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
+- Until the ≥ md chips exist (P1-S21), the trigger and sheet are used at every width. The trigger sits to the right of the search box in the controls row.
 
 **≥ md: inline filter chips**
 
 - Each filter group is a chip that opens a popover (for example "City ▾" or "Experience ▾").
-- Changes apply immediately (with a debounce) because the results are visible behind the popover.
+- Changes apply immediately (no debounce: each tap is one request, and RTK Query caches every combination) because the results are visible behind the popover.
+- Each popover holds a checkbox list (the same one as the sheet's City group, legend visually hidden). An active chip uses the primary tint and shows its count, "City · 2"; its accessible name is "City, 2 active".
+- Which controls show is decided by CSS (`md:hidden` on the Filters button, `hidden md:flex` on the chips), so the first paint is right at every width. If the window grows past `md` while the sheet is open, the sheet closes (its draft is discarded; applied filters stay).
 - "Clear all" appears as a text button after the chips when any filter is active.
 
 **Filter controls**
