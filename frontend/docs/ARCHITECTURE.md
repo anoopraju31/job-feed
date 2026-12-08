@@ -119,16 +119,18 @@ src/
 ├── config/
 │   └── env.ts                            # reads and validates NEXT_PUBLIC_API_BASE_URL
 │
-├── mocks/                                # tests only, never imported by app code
+├── mocks/                                # tests and dev mocking; app code imports only mockingReady
 │   ├── fixtures/jobs.json                # sample jobs in the backend's shape
 │   ├── handlers.ts                       # MSW handlers for tests
 │   ├── server.ts                         # MSW node server for Vitest
 │   ├── browser.ts                        # MSW browser worker (development only)
 │   ├── workerEntry.ts                    # server stub; aliased to browser.ts in browser builds
+│   ├── mockingReady.ts                   # gate: requests wait until the dev worker is ready
 │   └── MockProvider.tsx                  # starts the worker when NEXT_PUBLIC_API_MOCKING=enabled
 │
 
-e2e/                                      # Playwright specs
+e2e/                                      # Playwright specs (fixtures.ts: helpers, console-error check)
+playwright.config.ts                      # mobile (Pixel 7) + desktop projects, own `next dev` on :3100
 docs/                                     # this documentation
 ```
 
@@ -446,6 +448,7 @@ RTK Query's automatic retry is not enabled. The user retries by tapping Retry.
 
 - Default: point `NEXT_PUBLIC_API_BASE_URL` at the shared dev or staging backend.
 - **Offline or backend-down option:** `NEXT_PUBLIC_API_MOCKING=enabled` starts the MSW browser worker with the same handlers the tests use. It's development only and is never included in production builds.
+  - **Start-up:** `MockProvider.tsx` starts the worker when its module loads in the browser, once per page load. Not in an effect: Strict Mode runs effects twice in development, and a second `worker.start()` throws. The page renders straight away (Next.js validates every segment for instant navigation and reports one a provider leaves out); instead, `jobsApi`'s base query awaits `waitForMocking()` from `mockingReady.ts`, so the first request is already answered by MSW. Without mocking that promise is resolved from the start. If the worker fails to start, the error is logged and requests go to the real API.
   - **How it stays out of production:** `MockProvider` guards the `import()` with the literal check `process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled"`. Next.js inlines both values, so the bundler drops the import in production. Don't move that check into a variable or state: the bundler can't see through them, and MSW (~300 KB) would ship.
   - **Why `workerEntry.ts`:** `msw/browser` has no server build (`"node": null` in its exports), and Turbopack resolves the import for the server bundle too. `next.config.ts` aliases `@/mocks/workerEntry` to `browser.ts` for browser builds only (`turbopack.resolveAlias`, `browser` condition); the server keeps the stub, which never runs.
 - The MSW handlers support `?__fail=1` (HTTP 500) and `?__fail=next` (500 for pages after 1), so the error states can be checked by hand.
@@ -460,10 +463,12 @@ Tests **never** call the real backend. MSW stands in for it, using the response 
 | -------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Unit                 | Vitest                                           | `lib/*` (especially `buildJobsQuery`), `jobFeedSlice` reducers and selectors, `getNextPageParam`, response type guard |
 | Component            | Vitest + RTL + MSW                               | Each component's states. The feed is tested with a real store and MSW serving `fixtures/jobs.json`                    |
-| End-to-end           | Playwright (Pixel 7 viewport + desktop) with MSW | Load, search, filter, scroll to the end, empty state, error and retry                                                 |
+| End-to-end           | Playwright (Pixel 7 viewport + desktop) with MSW | Load, search, filter, scroll to the end, empty state, error and retry, dark mode, keyboard-only filters               |
 | Contract smoke check | Manual, before closing each phase                | Load the app against the real staging backend and confirm search, each filter and paging to the last page             |
 
 MSW handlers in `src/mocks/handlers.ts` implement paging, search and filters over the fixture data. They must follow the contract in Section 9.1. When the real contract is confirmed, the handlers are updated in the same commit as `buildJobsQuery`.
+
+**End-to-end (`npm run e2e`):** Playwright starts its own `next dev` on port 3100 with `NEXT_PUBLIC_API_MOCKING=enabled`, `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` (what MSW answers) and `NEXT_DIST_DIR=.next-e2e`. The separate build folder lets it run next to a normal dev server: Next.js locks its build folder, so two `next dev` processes can't share `.next`. Locally it reuses a server already on port 3100. Every test fails on any console error or uncaught page error (AC-6.8); error-state tests list the 500 responses they expect in `expectedConsoleErrors`. Status checks are scoped to `<main>`, because the Next.js dev indicator can add its own status while compiling. Counts are worked out from `fixtures/jobs.json`; loaded jobs are read from `aria-setsize`, since the list is virtualized. Run `npx playwright install chromium` once after `npm install`.
 
 Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.tsx`. `src/test/matchMedia.ts` gives jsdom a `window.matchMedia` where nothing matches (mobile width); tests that need desktop replace it with `vi.stubGlobal`. `src/test/dialog.ts` adds `showModal()`, `close()` and Esc handling to jsdom's `<dialog>` (it has none). Like browsers, its `close` event is queued, not fired inside `close()`; the Sheet relies on that (a stale `close` after a reopen is ignored, see the Strict Mode test); focus trapping and the backdrop are real-browser only and checked by hand. `mockIntersectionObserver()` in `src/test/intersectionObserver.ts` fakes `IntersectionObserver` (jsdom has none) for infinite-scroll tests; `setVisible(true)` moves the sentinel on screen.
 
@@ -520,6 +525,7 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 | 15  | 2026-12-08 | Response shape checked with `responseSchema` + `catchSchemaFailure`, not by throwing in `transformResponse`                        | RTK treats an error thrown in `transformResponse` as unhandled: it logs `console.error` (breaks AC-6.8) and loses the error type. The schema route gives a normal error state. No schema library needed                                      |
 | 16  | 2026-12-08 | Dev MSW worker loaded through a server stub plus a browser-only `resolveAlias`, behind a literal env check                         | `msw/browser` can't be resolved for the server bundle; the literal check lets the bundler remove MSW from production (verified: 0 client chunks contain it)                                                                                  |
 | 17  | 2026-12-08 | Virtualize the job list with `@tanstack/react-virtual` (`useWindowVirtualizer`), added as step P1-S16a                             | Keeps the DOM and React work flat as the feed grows (10,000 cards would be ~200,000 DOM nodes). Window scrolling keeps the page's normal scroll, sticky header and infinite-scroll sentinel. Headless, ~5 KB, measures variable card heights |
+| 18  | 2026-12-08 | Dev MSW worker starts when `MockProvider` loads; requests wait on `waitForMocking()` instead of the app waiting to render          | Starting it in an effect broke under Strict Mode (the second `start()` throws, so requests went to the real API) and hiding `children` until ready tripped Next.js instant-navigation validation. Found by the e2e tests                     |
 
 ---
 

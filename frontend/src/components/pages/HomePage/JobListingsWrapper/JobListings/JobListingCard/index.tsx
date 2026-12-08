@@ -4,7 +4,6 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 
 import { buttonClasses } from "@/components/ui/Button";
 import { Tag } from "@/components/ui/Tag";
-import { VisuallyHidden } from "@/components/ui/VisuallyHidden";
 import { cn } from "@/lib/cn";
 import { formatFullDate, formatPostedOn } from "@/lib/formatPostedOn";
 import { getInitials } from "@/lib/getInitials";
@@ -29,7 +28,7 @@ function isInternship(experience: string): boolean {
  * One job in the feed (DESIGN.md Section 5.5). A "View job" link, styled as a
  * secondary button, opens `job.url` in a new tab. Its pseudo-element covers
  * the card, so the whole card is clickable. Screen readers hear the job title
- * in the link's name. Without a `url` the card has no link or hover state.
+ * in the link's name (its `aria-label`). Without a `url` the card has no link or hover state.
  */
 function JobListingCardBase({ job, today }: JobListingCardProps) {
   const { title, company, city, experience, posted_on: postedOn, url } = job;
@@ -82,13 +81,15 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
+            // A label, not hidden text: the link is a flex box, and Chrome puts
+            // a space between its parts ("View job : …").
+            aria-label={`View job: ${title} (opens in new tab)`}
             className={buttonClasses(
               "secondary",
               "shrink-0 after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none",
             )}
           >
             View job
-            <VisuallyHidden>: {title} (opens in new tab)</VisuallyHidden>
             <ArrowUpRight
               aria-hidden="true"
               className="size-4 shrink-0"
