@@ -41,7 +41,11 @@ describe("JobListingsWrapper", () => {
     stopRecording.splice(0).forEach((stop) => stop());
   });
 
-  const cards = () => screen.queryAllByRole("article");
+  /** Jobs loaded into the list. The list is virtualized, so fewer are rendered. */
+  const loaded = () =>
+    Number(
+      screen.queryAllByRole("listitem")[0]?.getAttribute("aria-setsize") ?? 0,
+    );
   const status = () => screen.getByRole("status");
 
   it("shows skeletons, then the first page of cards", async () => {
@@ -50,7 +54,7 @@ describe("JobListingsWrapper", () => {
     expect(screen.getAllByTestId("skeleton-job-listing-card")).toHaveLength(4);
     expect(status()).toHaveTextContent("Loading jobs");
 
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
     expect(screen.queryByTestId("skeleton-job-listing-card")).toBeNull();
     expect(status()).toHaveTextContent(`${fixture.length} jobs found`);
   });
@@ -72,7 +76,7 @@ describe("JobListingsWrapper", () => {
     );
     const pages = recordPages();
     renderWithStore(<JobListingsWrapper />);
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
 
     act(() => io.setVisible(true));
     expect(
@@ -83,9 +87,9 @@ describe("JobListingsWrapper", () => {
     expect(pages).toEqual(["1", "2"]);
 
     releasePage2();
-    await waitFor(() => expect(cards().length).toBeGreaterThanOrEqual(40));
+    await waitFor(() => expect(loaded()).toBeGreaterThanOrEqual(40));
     // Still visible after page 2 (a short page on a tall screen): page 3 follows.
-    await waitFor(() => expect(cards()).toHaveLength(60));
+    await waitFor(() => expect(loaded()).toBe(60));
     expect(pages.slice(0, 3)).toEqual(["1", "2", "3"]);
     expect(new Set(pages).size).toBe(pages.length);
   });
@@ -94,13 +98,13 @@ describe("JobListingsWrapper", () => {
     server.use(createJobsHandler(fixture.slice(0, 25)));
     const pages = recordPages();
     renderWithStore(<JobListingsWrapper />);
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
 
     act(() => io.setVisible(true));
     expect(
       await screen.findByText("You've reached the end · 25 jobs"),
     ).toBeInTheDocument();
-    expect(cards()).toHaveLength(25);
+    expect(loaded()).toBe(25);
     expect(pages).toEqual(["1", "2"]);
   });
 
@@ -122,7 +126,7 @@ describe("JobListingsWrapper", () => {
     expect(status()).toHaveTextContent("Something went wrong");
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
     expect(
       screen.queryByRole("heading", { name: "Something went wrong" }),
     ).toBeNull();
@@ -140,18 +144,18 @@ describe("JobListingsWrapper", () => {
       ),
     );
     const { user } = renderWithStore(<JobListingsWrapper />);
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
 
     act(() => io.setVisible(true));
     expect(
       await screen.findByText("Couldn't load more jobs.", { selector: "p" }),
     ).toBeInTheDocument();
-    expect(cards()).toHaveLength(20);
+    expect(loaded()).toBe(20);
     expect(status()).toHaveTextContent("Couldn't load more jobs.");
 
     server.resetHandlers();
     await user.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(cards().length).toBeGreaterThanOrEqual(40));
+    await waitFor(() => expect(loaded()).toBeGreaterThanOrEqual(40));
     expect(
       screen.queryByText("Couldn't load more jobs.", { selector: "p" }),
     ).toBeNull();
@@ -167,7 +171,7 @@ describe("JobListingsWrapper", () => {
     );
     const pages = recordPages();
     renderWithStore(<JobListingsWrapper />);
-    await waitFor(() => expect(cards()).toHaveLength(20));
+    await waitFor(() => expect(loaded()).toBe(20));
 
     act(() => io.setVisible(true));
     await screen.findByText("Couldn't load more jobs.", { selector: "p" });
@@ -215,10 +219,10 @@ describe("JobListingsWrapper", () => {
       }),
     );
     renderWithStore(<JobListingsWrapper />);
-    await waitFor(() => expect(cards()).toHaveLength(2));
+    await waitFor(() => expect(loaded()).toBe(2));
 
     act(() => io.setVisible(true));
     await screen.findByText("You've reached the end · 3 jobs");
-    expect(cards()).toHaveLength(3);
+    expect(loaded()).toBe(3);
   });
 });

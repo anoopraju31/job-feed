@@ -16,11 +16,8 @@ export function ListFooter(props: ListFooterProps) {
       return null;
 
     case "loading":
-      return (
-        <div className="mt-3 md:mt-4">
-          <JobListingsLoading count={2} />
-        </div>
-      );
+      // No top margin: each list item already ends with the list's gap.
+      return <JobListingsLoading count={2} />;
 
     case "error":
       return (
