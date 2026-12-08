@@ -25,7 +25,7 @@ A mobile-first home page where a user can scroll through all jobs, narrow them d
 
 ### Out of scope
 
-See `ROADMAP.md` Section 3. In short: no job detail page, no URL-synced filters, no sorting, no theme toggle, no accounts.
+See `ROADMAP.md` Section 3. In short: no job detail page, no sorting, no theme toggle, no accounts.
 
 ---
 

@@ -30,6 +30,8 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {
   cleanup();
+  // HomePage keeps search and filters in the URL; each test starts at "/".
+  window.history.replaceState(null, "", "/");
   server.resetHandlers();
 
   if (unhandledRequests.length > 0) {

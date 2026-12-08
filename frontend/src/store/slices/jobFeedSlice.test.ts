@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import reducer, {
   feedReset,
+  feedRestored,
   filtersApplied,
   filtersCleared,
   filterToggled,
@@ -79,6 +80,17 @@ describe("jobFeed reducer", () => {
     expect(
       reducer(withFilters(["Pune"], ["Fresher"], "pm"), feedReset()),
     ).toEqual(initialState);
+  });
+
+  it("feedRestored replaces search and filters, cleaned", () => {
+    expect(
+      reducer(
+        withFilters(["Pune"], [], "old"),
+        feedRestored(
+          withFilters(["Remote", "Remote", " "], ["Fresher"], " pm "),
+        ),
+      ),
+    ).toEqual(withFilters(["Remote"], ["Fresher"], "pm"));
   });
 });
 

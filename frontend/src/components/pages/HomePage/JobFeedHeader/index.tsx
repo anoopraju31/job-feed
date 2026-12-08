@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useFeedReady } from "@/hooks/useFeedUrlSync";
 import { cn } from "@/lib/cn";
 import { formatJobCount } from "@/lib/formatJobCount";
 import { useGetJobsInfiniteQuery } from "@/store/api/jobsApi";
@@ -42,7 +43,11 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>): boolean {
  */
 export function JobFeedHeader() {
   const args = useAppSelector(selectJobsQueryArgs);
-  const { data, currentData } = useGetJobsInfiniteQuery(args);
+  // Waits until HomePage has read search and filters from the URL.
+  const feedReady = useFeedReady();
+  const { data, currentData } = useGetJobsInfiniteQuery(args, {
+    skip: !feedReady,
+  });
   const totalJobs = data?.pages[0]?.total_jobs;
   // While a new search loads, the old count stays, dimmed like the old list.
   const isStale = data !== undefined && currentData === undefined;

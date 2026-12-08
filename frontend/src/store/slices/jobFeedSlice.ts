@@ -63,6 +63,14 @@ export const jobFeedSlice = createSlice({
     feedReset() {
       return initialState;
     },
+    /** Replaces search and filters, from the page URL (load, back/forward). */
+    feedRestored(state, action: PayloadAction<JobFeedState>) {
+      state.search = action.payload.search.trim();
+      state.filters = {
+        city: cleanValues(action.payload.filters.city),
+        experience: cleanValues(action.payload.filters.experience),
+      };
+    },
   },
 });
 
@@ -72,6 +80,7 @@ export const {
   filterToggled,
   filtersCleared,
   feedReset,
+  feedRestored,
 } = jobFeedSlice.actions;
 
 export default jobFeedSlice.reducer;
