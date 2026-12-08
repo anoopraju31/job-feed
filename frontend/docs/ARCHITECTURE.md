@@ -109,6 +109,7 @@ src/
 │   ├── cn.ts                             # clsx + tailwind-merge (DESIGN.md Section 8.2)
 │   ├── formatPostedOn.ts                 # "Posted 7 days ago"
 │   ├── getInitials.ts                    # "Orbit Retail" → "OR"
+│   ├── combineJobPages.ts                # joins pages, de-duplicates by id (Section 6.4)
 │   └── buildJobsQuery.ts                 # args → URLSearchParams
 │
 ├── types/
@@ -322,7 +323,7 @@ const jobs = useMemo(() => {
 }, [data]);
 ```
 
-Jobs are de-duplicated by `id`. With page-number pagination, a job added on the server between requests can shift items, so the same job can appear on two pages.
+Jobs are de-duplicated by `id` (`lib/combineJobPages.ts`). With page-number pagination, a job added on the server between requests can shift items, so the same job can appear on two pages.
 
 ---
 
@@ -366,6 +367,18 @@ useInfiniteScroll({
 | …plus `!hasNextPage`                                                               | `ListFooter`: end-of-list message                                         |
 
 The result count in the header comes from `data.pages[0].total_jobs`.
+
+`JobListingsWrapper` also owns the feed's one live region (`DESIGN.md` Section 6). It stays mounted while the states change, so each change is announced:
+
+| State                     | Announcement                                       |
+| ------------------------- | -------------------------------------------------- |
+| First load, or new search | "Loading jobs"                                     |
+| Results                   | "206 jobs found"                                   |
+| Empty                     | "No jobs match your search" / "No jobs posted yet" |
+| First-page error          | "Something went wrong. We couldn't load jobs."     |
+| Next-page error           | "Couldn't load more jobs."                         |
+
+Loading the next page isn't announced: the message would flip on every page while scrolling.
 
 ---
 

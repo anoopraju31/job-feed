@@ -13,7 +13,6 @@ describe("ListFooter", () => {
   it("shows 2 skeleton cards while loading", () => {
     renderUi(<ListFooter state="loading" />);
     expect(screen.getAllByTestId("skeleton-job-listing-card")).toHaveLength(2);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading jobs");
   });
 
   it("shows an error with a Retry button", async () => {

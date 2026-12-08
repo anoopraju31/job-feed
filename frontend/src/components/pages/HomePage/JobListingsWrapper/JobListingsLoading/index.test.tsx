@@ -19,8 +19,8 @@ describe("JobListingsLoading", () => {
     expect(group).toHaveAttribute("aria-hidden", "true");
   });
 
-  it('announces "Loading jobs" in a status region', () => {
+  it("has no status region of its own", () => {
     renderUi(<JobListingsLoading count={4} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading jobs");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
