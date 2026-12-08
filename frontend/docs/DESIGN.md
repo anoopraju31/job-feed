@@ -519,7 +519,8 @@ Tags wrap with an 8px gap.
 
 - Uses the same container, padding and radius as JobListingCard, so the layout doesn't shift when real cards replace it.
 - Placeholder blocks use `--color-tag` with `--radius-tag`:
-  - Avatar circle 40px, a 120 × 12 company line, a 75% × 22 title line, two tag pills (80 × 22 and 64 × 22), and a 35% × 13 posted-date line.
+  - Avatar circle 40px, a 120 × 12 company line, a 75% × 22 title line, two tag pills (80 and 64 wide, as tall as a real tag), a 35% × 13 posted-date line, and a 120px-wide "View job" button block (`h-12 md:h-11 rounded-button`) beside it.
+  - Each line block sits in a box one line of the real text tall (`h-lh` with the card's type size), so the skeleton is exactly the height of a card with a one-line title, on every breakpoint.
 - **Shimmer:** blocks use `bg-tag` with a moving highlight gradient (`bg-linear-to-r from-tag via-card to-tag bg-size-[200%_100%] motion-safe:animate-shimmer`). The highlight is `card`, so it adapts to dark mode. Under reduced motion the blocks stay static.
 - **Count:** 4 skeletons for the initial load, 2 for the next page.
 - **Accessibility:** the group is `aria-hidden="true"`. A separate visually hidden `role="status"` region announces "Loading jobs".

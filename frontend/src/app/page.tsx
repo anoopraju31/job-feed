@@ -1,6 +1,8 @@
 import { MapPin } from "lucide-react";
 
 import { JobListingCard } from "@/components/pages/HomePage/JobListingsWrapper/JobListings/JobListingCard";
+import { JobListingsLoading } from "@/components/pages/HomePage/JobListingsWrapper/JobListingsLoading";
+import { SkeletonJobListingCard } from "@/components/pages/HomePage/JobListingsWrapper/JobListingsLoading/SkeletonJobListingCard";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Tag } from "@/components/ui/Tag";
@@ -211,6 +213,29 @@ export default function Home() {
             />
           </li>
         </ul>
+      </Section>
+
+      <Section title="Skeletons (P1-S12)">
+        <p className="text-small text-muted">
+          A real card and a skeleton side by side: they should be the same
+          height.
+        </p>
+        <div className="grid grid-cols-2 items-start gap-3 md:gap-4">
+          <JobListingCard
+            today={previewToday}
+            job={{
+              id: "P4",
+              title: "Product Analyst",
+              company: "Orbit Retail",
+              city: "Pune",
+              experience: "Internship",
+              posted_on: "2026-12-01",
+              url: "https://example.com/jobs/P4",
+            }}
+          />
+          <SkeletonJobListingCard />
+        </div>
+        <JobListingsLoading count={2} />
       </Section>
 
       <Section title="Focus and motion">
