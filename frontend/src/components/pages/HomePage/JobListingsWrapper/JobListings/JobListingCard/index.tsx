@@ -2,6 +2,7 @@ import { memo } from "react";
 
 import { ArrowUpRight, MapPin } from "lucide-react";
 
+import { buttonClasses } from "@/components/ui/Button";
 import { Tag } from "@/components/ui/Tag";
 import { VisuallyHidden } from "@/components/ui/VisuallyHidden";
 import { cn } from "@/lib/cn";
@@ -25,10 +26,10 @@ function isInternship(experience: string): boolean {
 }
 
 /**
- * One job in the feed (DESIGN.md Section 5.5). The title link's pseudo-element
- * covers the card, so the whole card opens `job.url` in a new tab while the
- * link's accessible name stays the job title. Without a `url` the card renders
- * as plain content, with no link or hover state.
+ * One job in the feed (DESIGN.md Section 5.5). A "View job" link, styled as a
+ * secondary button, opens `job.url` in a new tab. Its pseudo-element covers
+ * the card, so the whole card is clickable. Screen readers hear the job title
+ * in the link's name. Without a `url` the card has no link or hover state.
  */
 function JobListingCardBase({ job, today }: JobListingCardProps) {
   const { title, company, city, experience, posted_on: postedOn, url } = job;
@@ -40,7 +41,7 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
       className={cn(
         "relative flex flex-col gap-4 rounded-card border border-border bg-card p-4 shadow-card md:p-6",
         hasLink && [
-          "group ease-soft hover:border-border-strong motion-safe:transition-[border-color,transform] motion-safe:duration-150 motion-safe:active:scale-99",
+          "ease-soft hover:border-border-strong motion-safe:transition-[border-color,transform] motion-safe:duration-150 motion-safe:active:scale-99",
           "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus",
         ],
       )}
@@ -55,28 +56,10 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
         <p className="min-w-0 flex-1 truncate text-small font-medium text-ink">
           {company}
         </p>
-        {hasLink && (
-          <ArrowUpRight
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted ease-soft group-hover:text-primary motion-safe:transition-colors motion-safe:duration-150"
-            strokeWidth={1.5}
-          />
-        )}
       </div>
 
       <h2 className="line-clamp-2 font-display text-card-title font-medium tracking-display text-ink">
-        {hasLink ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-          >
-            {title} <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-          </a>
-        ) : (
-          title
-        )}
+        {title}
       </h2>
 
       <div className="flex flex-wrap gap-2">
@@ -86,7 +69,7 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
         </Tag>
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
         <time
           dateTime={postedOn}
           title={formatFullDate(postedOn) ?? undefined}
@@ -94,6 +77,25 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
         >
           {postedLabel ?? postedOn}
         </time>
+        {hasLink && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClasses(
+              "secondary",
+              "shrink-0 after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none",
+            )}
+          >
+            View job
+            <VisuallyHidden>: {title} (opens in new tab)</VisuallyHidden>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              strokeWidth={1.5}
+            />
+          </a>
+        )}
       </div>
     </article>
   );

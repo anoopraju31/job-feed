@@ -15,6 +15,26 @@ export interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
 }
 
+/**
+ * Button classes for an element that only looks like a button, such as a
+ * link styled as one. Keeps variants in one place.
+ */
+export function buttonClasses(
+  variant: ButtonVariant = "primary",
+  className?: string,
+): string {
+  return cn(
+    // layout and type: 48px on mobile, 44px from md
+    "inline-flex h-12 items-center justify-center gap-2 rounded-button px-4 text-body font-medium md:h-11",
+    // motion
+    "ease-soft motion-safe:transition motion-safe:duration-150 motion-safe:active:scale-98",
+    // disabled
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+    variantClasses[variant],
+    className,
+  );
+}
+
 export function Button({
   variant = "primary",
   type = "button",
@@ -24,16 +44,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        // layout and type: 48px on mobile, 44px from md
-        "inline-flex h-12 items-center justify-center gap-2 rounded-button px-4 text-body font-medium md:h-11",
-        // motion
-        "ease-soft motion-safe:transition motion-safe:duration-150 motion-safe:active:scale-98",
-        // disabled
-        "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-        variantClasses[variant],
-        className,
-      )}
+      className={buttonClasses(variant, className)}
       {...props}
     />
   );

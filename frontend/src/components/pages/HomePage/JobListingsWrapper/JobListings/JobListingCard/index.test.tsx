@@ -63,11 +63,12 @@ describe("JobListingCard", () => {
     expect(screen.getByRole("article")).toBeInTheDocument();
   });
 
-  it("links to the job in a new tab, named by the job title", () => {
+  it("has a View job link that opens the job in a new tab", () => {
     renderUi(<JobListingCard job={job} />);
     const link = screen.getByRole("link", {
-      name: "Associate Product Manager (opens in new tab)",
+      name: "View job: Associate Product Manager (opens in new tab)",
     });
+    expect(link).toHaveTextContent(/^View job/);
     expect(link).toHaveAttribute("href", job.url);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -91,7 +92,10 @@ describe("JobListingCard", () => {
     expect(
       screen.getByRole("heading", { name: "Associate Product Manager" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("article")).not.toHaveClass("group");
+    expect(screen.queryByText("View job")).not.toBeInTheDocument();
+    expect(screen.getByRole("article")).not.toHaveClass(
+      "hover:border-border-strong",
+    );
   });
 
   it("shows the raw value when posted_on isn't a valid date", () => {

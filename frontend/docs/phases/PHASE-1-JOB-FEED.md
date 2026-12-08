@@ -372,9 +372,9 @@ Each step lists:
 
 - **Goal:** One job card, exactly as `DESIGN.md` Section 5.5.
 - **Files:** + `.../JobListings/JobListingCard/index.tsx`, + test
-- **Details:** Avatar initials, company, external icon, title (2-line clamp), city and experience tags, posted date in `<time>`, whole-card link to `url` in a new tab with "(opens in new tab)" for screen readers. Wrapped in `React.memo`.
+- **Details:** Avatar initials, company, title (2-line clamp), city and experience tags, posted date in `<time>`, and a "View job" link styled as a secondary button (with the arrow icon) that opens `url` in a new tab and stretches over the whole card. Screen readers hear the title and "(opens in new tab)". Wrapped in `React.memo`.
 - **Verify:**
-  - Test: renders every field; link has the job title as its name, `target="_blank"` and `rel="noopener noreferrer"`; Internship uses the primary tone.
+  - Test: renders every field; "View job" link includes the job title in its name, `target="_blank"` and `rel="noopener noreferrer"`; Internship uses the primary tone.
   - By hand: whole card is clickable; focus ring surrounds the card; long titles clamp; 360px and dark mode look right.
 - **Delivers:** AC-1.2, AC-1.3, AC-1.4
 - **Commit:** `feat(card): add job listing card [P1-S11]`

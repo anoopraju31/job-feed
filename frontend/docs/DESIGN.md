@@ -477,13 +477,13 @@ The card shows exactly the fields the API returns: `title`, `company`, `city`, `
 
 ```
 ┌───────────────────────────────────────┐
-│ [OR]  Orbit Retail                ↗   │
+│ [OR]  Orbit Retail                    │
 │                                       │
 │ Associate Product Manager             │  ← Fraunces
 │                                       │
 │ [📍 Gurugram]  [Internship]           │
 │ ───────────────────────────────────── │
-│ Posted 7 days ago                     │  ← tabular-nums
+│ Posted 7 days ago        [View job ↗] │  ← tabular-nums
 └───────────────────────────────────────┘
 ```
 
@@ -492,27 +492,27 @@ The card shows exactly the fields the API returns: `title`, `company`, `city`, `
 | Container      | —            | `<article>`: `relative bg-card border border-border rounded-card shadow-card p-4 md:p-6`                                                                                                                                                                                       |
 | Avatar         | `company`    | `size-10 rounded-full`. Shows up to 2 initials of the company name (for example "OR") on `bg-primary-tint text-primary-tint-text text-small font-medium`. Decorative (`aria-hidden`)                                                                                           |
 | Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                     |
-| External icon  | `url`        | Lucide `ArrowUpRight`, `size-4 text-muted`. Signals that the card opens an external site. Decorative                                                                                                                                                                           |
-| Title          | `title`      | `<h2>`: `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                                                      |
+| Title          | `title`      | `<h2>` (plain text, not a link): `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                             |
 | City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                         |
 | Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                      |
 | Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                       |
 | Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute |
+| View job       | `url`        | A link styled as a secondary button (`buttonClasses("secondary")` from `components/ui/Button`), right of the posted date. Text "View job" followed by Lucide `ArrowUpRight` (`size-4`, decorative), which marks it as external. Hidden suffix ": {title} (opens in new tab)"   |
 
 Tags wrap with an 8px gap.
 
 **Interaction**
 
-- The whole card is a link to `url`, opened in a new tab (`target="_blank" rel="noopener noreferrer"`).
-- The `<a>` wraps the title and has `after:absolute after:inset-0 after:content-['']`, so its pseudo-element covers the card (which is `relative`) and the whole card can be tapped, while the link's accessible name stays the job title. The link itself uses `focus-visible:outline-none` because the card draws the ring instead (Section 6).
-- Hover: `hover:border-border-strong` on the card and `group-hover:text-primary` on the external icon (card has `group`), `motion-safe:transition-colors duration-150 ease-soft`. Use the `hover:` variant (Tailwind v4 only applies it on devices that support hover). No lift or shadow change.
+- The "View job" link opens `url` in a new tab (`target="_blank" rel="noopener noreferrer"`). It is an `<a>`, not a `<button>`, because it navigates.
+- The link has `after:absolute after:inset-0 after:content-['']`, so its pseudo-element covers the card (which is `relative`) and the whole card can be tapped. Its accessible name starts with the visible "View job" and includes the job title, so a list of links isn't a row of identical "View job"s. The link itself uses `focus-visible:outline-none` because the card draws the ring instead (Section 6).
+- Hover: `hover:border-border-strong` on the card; hovering anywhere on the card also hovers the link (through its pseudo-element), so the button takes its secondary hover background. `motion-safe:transition-colors duration-150 ease-soft`. Use the `hover:` variant (Tailwind v4 only applies it on devices that support hover). No lift or shadow change.
 - Pressed: `motion-safe:active:scale-99`.
 - Focus-visible: the focus ring (Section 6) is drawn on the card, not just the title.
 
 **Accessibility**
 
 - Cards are inside a `<ul role="list">` with one `<li>` each. The title is the article's heading.
-- The link carries a visually hidden suffix, "(opens in new tab)", so screen readers announce it.
+- The link carries a visually hidden suffix, ": {title} (opens in new tab)", so screen readers announce which job and that it opens a new tab.
 - If `url` is missing, the card renders without a link or hover state.
 
 ### 5.6 SkeletonJobListingCard
@@ -567,7 +567,7 @@ Tags wrap with an 8px gap.
 | Secondary | `bg-card text-ink border border-border-strong hover:bg-tag`      |
 | Text      | `bg-transparent text-primary hover:underline underline-offset-4` |
 
-Variants are defined once in `components/ui/Button` as a `variant → classes` map (Section 8.2) and never repeated in feature components.
+Variants are defined once in `components/ui/Button` as a `variant → classes` map (Section 8.2) and never repeated in feature components. A link that looks like a button (such as the card's "View job") takes its classes from `buttonClasses(variant)` in the same file.
 
 - `h-12 md:h-11 px-4 rounded-button text-body font-medium`.
 - Disabled: `disabled:opacity-50 disabled:cursor-not-allowed`, and `aria-disabled` stays focusable where a tooltip explains why.
