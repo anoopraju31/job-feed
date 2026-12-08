@@ -34,8 +34,9 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>): boolean {
  * The sticky page header (DESIGN.md Section 5.2): title, result count and the
  * controls row.
  *
- * On mobile the header sticks at `-top-16`, the height of the title row, so
- * the title scrolls away and only the controls row stays. The header's height
+ * On mobile the header sticks at `-top-13`, the height of the title row, so
+ * the title scrolls away and only the controls row stays. The controls row
+ * has its own top padding, so once stuck it keeps space above it. The header's height
  * in the page never changes, so nothing below it jumps. From `md` the whole
  * header sticks at the top.
  */
@@ -52,14 +53,14 @@ export function JobFeedHeader() {
   return (
     <header
       className={cn(
-        "sticky -top-16 z-10 border-b bg-background md:top-0",
+        "sticky -top-13 z-10 border-b bg-background md:top-0",
         titleScrolledAway ? "border-border" : "border-transparent",
       )}
     >
       <div className="mx-auto max-w-feed px-4 md:px-6 lg:px-8">
         <div
           ref={titleRowRef}
-          className="flex h-16 items-center justify-between gap-3 md:h-auto md:pt-8 md:pb-4"
+          className="flex h-13 items-center justify-between gap-3 md:h-auto md:pt-8 md:pb-4"
         >
           <h1 className="min-w-0 truncate font-display text-page-title font-medium tracking-display text-ink">
             Job Feed
@@ -76,7 +77,7 @@ export function JobFeedHeader() {
           )}
         </div>
         {/* Controls row: search, then filters. */}
-        <div className="flex items-start gap-2 pb-3 md:items-center md:gap-3 md:pb-4">
+        <div className="flex items-start gap-2 pt-3 pb-3 md:items-center md:gap-3 md:pt-0 md:pb-4">
           <div className="min-w-0 flex-1">
             <JobSearch />
           </div>

@@ -44,18 +44,19 @@ export function JobFilter() {
         }
         aria-haspopup="dialog"
         onClick={() => setSheetOpen(true)}
-        className="shrink-0 md:hidden"
+        // Icon only: a 48px square, same height as the search box.
+        className="relative size-12 shrink-0 px-0 md:hidden"
       >
         <SlidersHorizontal
           aria-hidden="true"
           className="size-5"
           strokeWidth={1.5}
         />
-        Filters
+        <span className="sr-only">Filters</span>
         {activeCount > 0 && (
           <span
             aria-hidden="true"
-            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label text-on-primary tabular-nums"
+            className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label text-on-primary tabular-nums"
           >
             {activeCount}
           </span>
