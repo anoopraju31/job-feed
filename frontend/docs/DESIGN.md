@@ -472,7 +472,9 @@ The actual filter fields and their values are defined per phase in the phase doc
 
 **Accessibility**
 
-- The sheet is a `role="dialog"` with `aria-modal="true"` and a labelled title. Focus is trapped inside it, `Esc` closes it, and focus returns to the trigger when it closes.
+- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (`@starting-style`, only with motion allowed) and closes without animation. It locks page scroll while open. A click on the backdrop closes it.
+- Desktop popovers are disclosures: the chip has `aria-expanded` and `aria-controls`, the panel (`w-72 max-h-96`, `rounded-card border shadow-card`) follows it in tab order and closes on `Esc` (focus back to the chip), an outside click, or focus leaving.
+- The sheet Focus is trapped inside it, `Esc` closes it, and focus returns to the trigger when it closes.
 - Chips use `aria-pressed`. Groups are a `<fieldset>` with a `<legend>`.
 - The trigger's accessible name includes the count, for example "Filters, 2 active".
 

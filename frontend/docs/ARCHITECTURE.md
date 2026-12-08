@@ -465,7 +465,7 @@ Tests **never** call the real backend. MSW stands in for it, using the response 
 
 MSW handlers in `src/mocks/handlers.ts` implement paging, search and filters over the fixture data. They must follow the contract in Section 9.1. When the real contract is confirmed, the handlers are updated in the same commit as `buildJobsQuery`.
 
-Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.tsx`. `mockIntersectionObserver()` in `src/test/intersectionObserver.ts` fakes `IntersectionObserver` (jsdom has none) for infinite-scroll tests; `setVisible(true)` moves the sentinel on screen.
+Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.tsx`. `src/test/dialog.ts` adds `showModal()`, `close()` and Esc handling to jsdom's `<dialog>` (it has none); focus trapping and the backdrop are real-browser only and checked by hand. `mockIntersectionObserver()` in `src/test/intersectionObserver.ts` fakes `IntersectionObserver` (jsdom has none) for infinite-scroll tests; `setVisible(true)` moves the sentinel on screen.
 
 ---
 

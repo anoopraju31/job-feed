@@ -1,0 +1,94 @@
+import { useState } from "react";
+
+import { describe, expect, it } from "vitest";
+
+import { renderUi, screen } from "@/test/utils";
+
+import { Sheet } from ".";
+
+function Harness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Filters
+      </button>
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Filters"
+        footer={<button type="button">Show jobs</button>}
+      >
+        <label>
+          <input type="checkbox" /> Pune
+        </label>
+      </Sheet>
+    </>
+  );
+}
+
+const sheet = () => screen.queryByRole("dialog", { name: "Filters" });
+
+describe("Sheet", () => {
+  it("is closed until opened", () => {
+    renderUi(<Harness />);
+    expect(sheet()).toBeNull();
+  });
+
+  it("opens as a modal dialog named by its title, with body and footer", async () => {
+    const { user } = renderUi(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+
+    const dialog = sheet();
+    expect(dialog).toHaveAttribute("open");
+    expect(dialog).toContainElement(
+      screen.getByRole("checkbox", { name: "Pune" }),
+    );
+    expect(dialog).toContainElement(
+      screen.getByRole("button", { name: "Show jobs" }),
+    );
+  });
+
+  it("locks page scroll while open", async () => {
+    const { user } = renderUi(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(document.documentElement.style.overflow).toBe("hidden");
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("closes on Esc and returns focus to the trigger", async () => {
+    const { user } = renderUi(<Harness />);
+    const trigger = screen.getByRole("button", { name: "Filters" });
+    await user.click(trigger);
+
+    await user.keyboard("{Escape}");
+    expect(sheet()).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes with the close button and returns focus to the trigger", async () => {
+    const { user } = renderUi(<Harness />);
+    const trigger = screen.getByRole("button", { name: "Filters" });
+    await user.click(trigger);
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(sheet()).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes on a backdrop click but not on a click inside", async () => {
+    const { user } = renderUi(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    expect(sheet()).not.toBeNull();
+
+    // A click on the backdrop targets the <dialog> element itself.
+    const dialog = document.querySelector("dialog");
+    if (!dialog) throw new Error("no dialog");
+    await user.click(dialog);
+    expect(sheet()).toBeNull();
+  });
+});

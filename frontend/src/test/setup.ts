@@ -4,6 +4,10 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "@/mocks/server";
 
+import { installDialogShim } from "./dialog";
+
+installDialogShim();
+
 // Tests never reach the real backend (ARCHITECTURE.md Section 10).
 // "error" makes an unmocked request reject and prints its method and URL.
 // The app's data layer catches fetch errors and shows an error state instead
