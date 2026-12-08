@@ -299,7 +299,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 
 ### 6.3 How search and filters drive fetching
 
-1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`.
+1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches the input, so a late debounce can't undo a newer Enter or clear.
 2. `selectJobsQueryArgs` returns new args.
 3. `useGetJobsInfiniteQuery(args)` sees a new cache key and fetches page 1 for those args.
 4. Until page 1 arrives, the hook still returns the previous list in `data`, while `currentData` is `undefined`. The list is dimmed (`DESIGN.md` Section 5.7) instead of being replaced with skeletons.
@@ -348,7 +348,7 @@ useInfiniteScroll({
 - Stops after a next-page error. The user's Retry tap restarts it, so a failing API isn't called in a loop.
 - If the first page doesn't fill the screen (for example on a tall desktop), the sentinel is already visible, so the next page loads straight away. This repeats until the screen is full or there are no more pages.
 - Scroll position is kept when new pages are added, because new cards are only ever added below.
-- Changing the search or filters scrolls to the top of the list.
+- Changing the search or filters scrolls to the top of the page when the new results arrive (`JobListingsWrapper`). The query args are memoized, so a new args object means new criteria; loading more pages keeps the same args and never scrolls. The scroll is `behavior: "instant"`.
 
 ---
 

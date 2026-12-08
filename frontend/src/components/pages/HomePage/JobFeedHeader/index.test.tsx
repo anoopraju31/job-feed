@@ -73,10 +73,10 @@ describe("JobFeedHeader", () => {
     expect(screen.queryByText(/\d+ jobs?$/)).toBeNull();
   });
 
-  it("renders the controls row when given", () => {
-    renderWithStore(<JobFeedHeader controls={<input aria-label="Search" />} />);
+  it("has the search box in its controls row", () => {
+    renderWithStore(<JobFeedHeader />);
     expect(screen.getByRole("banner")).toContainElement(
-      screen.getByRole("textbox", { name: "Search" }),
+      screen.getByRole("searchbox", { name: "Search jobs" }),
     );
   });
 

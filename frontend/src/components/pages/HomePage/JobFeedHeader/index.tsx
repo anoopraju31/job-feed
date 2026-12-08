@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import { formatJobCount } from "@/lib/formatJobCount";
@@ -6,10 +6,7 @@ import { useGetJobsInfiniteQuery } from "@/store/api/jobsApi";
 import { useAppSelector } from "@/store/hooks";
 import { selectJobsQueryArgs } from "@/store/slices/jobFeedSlice";
 
-export interface JobFeedHeaderProps {
-  /** The controls row: search and filters (P1-S18 to P1-S21). */
-  controls?: ReactNode;
-}
+import { JobSearch } from "./JobSearch";
 
 /**
  * True once `ref` has scrolled fully above the top of the screen. Used only
@@ -41,7 +38,7 @@ function useScrolledPast(ref: React.RefObject<HTMLElement | null>): boolean {
  * in the page never changes, so nothing below it jumps. From `md` the whole
  * header sticks at the top.
  */
-export function JobFeedHeader({ controls }: JobFeedHeaderProps) {
+export function JobFeedHeader() {
   const args = useAppSelector(selectJobsQueryArgs);
   const { data, currentData } = useGetJobsInfiniteQuery(args);
   const totalJobs = data?.pages[0]?.total_jobs;
@@ -77,7 +74,10 @@ export function JobFeedHeader({ controls }: JobFeedHeaderProps) {
             </p>
           )}
         </div>
-        {controls && <div className="pb-3 md:pb-4">{controls}</div>}
+        {/* Controls row: search, then filters (P1-S20, P1-S21). */}
+        <div className="pb-3 md:pb-4">
+          <JobSearch />
+        </div>
       </div>
     </header>
   );

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { LiveRegion } from "@/components/ui/LiveRegion";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
@@ -44,6 +44,19 @@ export function JobListingsWrapper() {
   } = useGetJobsInfiniteQuery(args);
 
   const jobs = useMemo(() => combineJobPages(data?.pages ?? []), [data]);
+
+  // When results for a new search or filter arrive, go back to the top of
+  // the list (AC-3.4). `args` is memoized, so a new object means new criteria;
+  // loading more pages keeps the same args and doesn't scroll.
+  const shownArgsRef = useRef<typeof args | null>(null);
+  useEffect(() => {
+    if (currentData === undefined || shownArgsRef.current === args) return;
+    const isFirstResults = shownArgsRef.current === null;
+    shownArgsRef.current = args;
+    if (!isFirstResults && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [args, currentData]);
   const totalJobs = data?.pages[0]?.total_jobs ?? 0;
   // `data` still holds the previous search's results while a new one loads.
   const isShowingOldResults = data !== undefined && currentData === undefined;

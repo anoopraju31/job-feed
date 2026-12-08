@@ -439,7 +439,9 @@ Every component spec lists its **anatomy**, **states**, **mobile and desktop beh
 - **Typing:** input is debounced (300ms, defined in the phase doc). No spinner in the field. The listing shows its own loading state.
 - **Clear:** a 44 × 44 hit area with `aria-label="Clear search"`. Clearing moves focus back to the input.
 
-**Accessibility:** `role="search"` on the wrapping form, a visually hidden `<label>`, `type="search"`, `enterkeyhint="search"`.
+**Accessibility:** `role="search"` on the wrapping form, a visually hidden `<label>` ("Search jobs"), `type="search"`, `enterkeyhint="search"`.
+
+The browser's own clear button in search inputs is hidden (`[&::-webkit-search-cancel-button]:appearance-none`), so there is only one ×.
 
 ### 5.4 JobFilter
 
