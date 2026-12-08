@@ -29,7 +29,11 @@ export interface JobListingsProps {
   isDimmed?: boolean;
 }
 
-/** The list's distance from the top of the page, kept up to date on resize. */
+/**
+ * The list's distance from the top of the page. Re-measured on resize and
+ * whenever the page's layout changes size (for example a font swap in the
+ * header), so the virtualizer's `scrollMargin` stays right.
+ */
 function useOffsetTop(ref: React.RefObject<HTMLElement | null>): number {
   const [offsetTop, setOffsetTop] = useState(0);
   useLayoutEffect(() => {
@@ -39,7 +43,13 @@ function useOffsetTop(ref: React.RefObject<HTMLElement | null>): number {
     };
     update();
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
   }, [ref]);
   return offsetTop;
 }

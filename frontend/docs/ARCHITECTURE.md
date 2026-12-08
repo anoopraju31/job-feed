@@ -110,6 +110,7 @@ src/
 │   ├── formatPostedOn.ts                 # "Posted 7 days ago"
 │   ├── getInitials.ts                    # "Orbit Retail" → "OR"
 │   ├── combineJobPages.ts                # joins pages, de-duplicates by id (Section 6.4)
+│   ├── formatJobCount.ts                 # 1248 → "1,248 jobs"
 │   └── buildJobsQuery.ts                 # args → URLSearchParams
 │
 ├── types/
@@ -476,7 +477,7 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
   - Cards are measured after render (`measureElement`), because a 2-line title makes a card taller. Before measuring, a card is assumed to be 240px.
   - The list keeps its full height (`getTotalSize()`), so the infinite-scroll sentinel after it works unchanged.
   - Gaps are bottom padding on each `<li>`, so they are part of the measured height and follow the breakpoint.
-  - `scrollMargin` is the list's offset from the top of the page, measured on mount and on resize. A change to the height of what's above the list (for example the header in P1-S17) must keep it in sync.
+  - `scrollMargin` is the list's offset from the top of the page. It's measured on mount, on resize, and whenever `document.body` changes size (a `ResizeObserver`), so a font swap or a controls row appearing above the list keeps it right. The mobile header collapse (P1-S17) is pure CSS and never changes the header's height in the page, so it doesn't move the list.
   - Accessibility: each `<li>` has `aria-setsize` and `aria-posinset`, so screen readers announce "3 of 206". The card holding keyboard focus stays rendered when it scrolls out of range (`rangeExtractor`).
   - Known limit: the browser's find-in-page only finds cards that are currently rendered.
 - Job data is not virtualized: every loaded page stays in the RTK Query cache (about 0.5 KB per job). Fine up to tens of thousands of jobs; see Section 12 for very large feeds.

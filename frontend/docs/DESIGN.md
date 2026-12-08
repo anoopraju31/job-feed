@@ -415,7 +415,10 @@ Every component spec lists its **anatomy**, **states**, **mobile and desktop beh
 
 - `sticky top-0 z-10 bg-background`.
 - **Mobile:** once the page scrolls past the title, the title collapses out and only the controls row stays sticky, with a 1px `--color-border` bottom border. This keeps more vertical space for listings.
-- **≥ md:** the title stays visible. Search and filter controls sit side by side on one row.
+  - How: the title row is a fixed `h-16`, and the header sticks at `-top-16`, so the title row scrolls out of view while the rest of the header stays pinned. Pure CSS: the header's height in the page never changes, so nothing below it jumps.
+  - The border is always there (`border-b`) and only changes color, from `border-transparent` to `border-border`, when the title row has scrolled above the screen (an IntersectionObserver on the title row). No height change.
+- **≥ md:** `md:top-0`: the whole header, title included, stays visible. Search and filter controls sit side by side on one row.
+- The count uses `data` (the last loaded results). While a new search loads it stays, dimmed (`opacity-50`) like the list.
 
 ### 5.3 JobSearch
 

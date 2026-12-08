@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { LiveRegion } from "@/components/ui/LiveRegion";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { combineJobPages } from "@/lib/combineJobPages";
+import { formatJobCount } from "@/lib/formatJobCount";
 import { useGetJobsInfiniteQuery } from "@/store/api/jobsApi";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -18,12 +19,6 @@ import { NoJobListings } from "./NoJobListings";
 
 import type { ListFooterProps } from "./JobListings/ListFooter";
 import type { ReactNode } from "react";
-
-const countFormat = new Intl.NumberFormat("en-US");
-
-function jobsFound(total: number): string {
-  return `${countFormat.format(total)} ${total === 1 ? "job" : "jobs"} found`;
-}
 
 /**
  * Reads the jobs query and shows the matching state (ARCHITECTURE.md
@@ -108,7 +103,7 @@ export function JobListingsWrapper() {
       ? "Loading jobs"
       : isFetchNextPageError
         ? "Couldn't load more jobs."
-        : jobsFound(totalJobs);
+        : `${formatJobCount(totalJobs)} found`;
   }
 
   return (
