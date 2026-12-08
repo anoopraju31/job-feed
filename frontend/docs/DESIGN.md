@@ -194,10 +194,10 @@ Stick to these steps. Arbitrary spacing values (`p-[13px]`) are not allowed.
 | `--shadow-sheet`    | `shadow-sheet`    | `0 -8px 24px rgba(20, 22, 31, 0.12)` | Bottom sheet                                               |
 | `--ease-soft`       | `ease-soft`       | `cubic-bezier(0.2, 0.8, 0.2, 1)`     | All transitions                                            |
 | —                   | `duration-150`    | 150ms                                | Hover and press                                            |
-| —                   | `duration-200`    | 200ms                                | Sheet open, fade-in                                        |
+| —                   | `duration-200`    | 200ms                                | Sheet open (160ms close), fade-in                          |
 | `--animate-shimmer` | `animate-shimmer` | 1.4s linear infinite                 | Skeleton shimmer                                           |
 
-**Reduced motion:** every animation and transition uses the `motion-safe:` variant (for example `motion-safe:transition-colors motion-safe:animate-shimmer`), so nothing moves when the user has asked for reduced motion.
+**Reduced motion:** every CSS animation and transition uses the `motion-safe:` variant (for example `motion-safe:transition-colors motion-safe:animate-shimmer`), so nothing moves when the user has asked for reduced motion. The bottom sheet animates with Framer Motion inside `MotionConfig reducedMotion="user"`: under reduced motion it doesn't slide, and only the backdrop fades.
 
 ### 3.6 Layout and breakpoints
 
@@ -450,8 +450,8 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 - **Trigger:** an icon-only secondary button, 48px square (`size-12`, same height as the search box), with the filter icon. Its accessible name is "Filters" (visually hidden text), or "Filters, N active". When filters are active, a count badge (`rounded-full bg-primary text-on-primary text-label tabular-nums`) sits on its top-right corner.
 - **Sheet:** slides up from the bottom, `max-h-[85dvh]`, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
-  - Body: scrollable filter groups.
-  - Sticky footer: "Clear all" (text button, clears the draft only, disabled when the draft is empty) and "Show jobs" (primary, fills the rest of the row).
+  - Body: the "Fresher only" switch (full width, with the description "0 to 1 year of experience, internships included"), then the filter groups, scrollable.
+  - Sticky footer: "Clear all" (text button, clears the draft only and turns "Fresher only" back on, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
 - Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
 - Until the ≥ md chips exist (P1-S21), the trigger and sheet are used at every width. The trigger sits to the right of the search box in the controls row.
 
@@ -461,7 +461,14 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 - Changes apply immediately (no debounce: each tap is one request, and RTK Query caches every combination) because the results are visible behind the popover.
 - Each popover holds a checkbox list (the same one as the sheet's City group, legend visually hidden). An active chip uses the primary tint and shows its count, "City · 2"; its accessible name is "City, 2 active".
 - Which controls show is decided by CSS (`md:hidden` on the Filters button, `hidden md:flex` on the chips), so the first paint is right at every width. If the window grows past `md` while the sheet is open, the sheet closes (its draft is discarded; applied filters stay).
-- "Clear all" appears as a text button after the chips when any filter is active.
+- "Clear all" appears as a text button after the chips when any filter is active. It also turns "Fresher only" back on.
+- The "Fresher only" switch sits first in the row, before the chips, and applies at once.
+
+**Fresher only**
+
+- A switch, on by default: the backend serves fresher posts (0 or 1 year, internships included) unless told otherwise. Off shows every post.
+- Not counted in "N active": it widens the feed rather than narrowing it. "Clear all" and the empty state's reset turn it back on.
+- `components/ui/Switch`: a `role="switch"` button with `aria-checked`, named by its label (`aria-labelledby`) and described by its description. The whole row is the button, at least 44px tall (`min-h-11`). Track 40×24 (`h-6 w-10 rounded-full`): `bg-primary` on, `bg-border-strong` off; thumb `size-5 rounded-full bg-card shadow-card`, `translate-x-4.5` on, `translate-x-0.5` off, `motion-safe:transition-transform duration-150 ease-soft`. Label `text-label font-medium text-ink`, description `text-small text-muted`.
 
 **Filter controls**
 
@@ -475,7 +482,7 @@ The actual filter fields and their values are defined per phase in the phase doc
 
 **Accessibility**
 
-- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (`@starting-style`, only with motion allowed) and closes without animation. It locks page scroll while open. A click on the backdrop closes it.
+- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (200ms, `ease-soft`) and slides down on close (160ms, accelerating), with Framer Motion; the backdrop (`bg-black/40`, its own element, since `::backdrop` can't animate out) fades with it. `JobFilter` renders it inside `AnimatePresence`, which keeps it mounted until the slide down ends. Esc is handled by the sheet (the `cancel` event is prevented) so it slides down too. While it's open the page behind can't scroll, but its scrollbar stays (`overflow: hidden` would hide it and bring it back on close, which flickers): `lockPageScroll` cancels wheel and touch scrolling outside the sheet's body (and at the body's ends), and puts the page back if it scrolls any other way. The dialog itself is `overflow-clip`: dialogs default to `overflow: auto`, so the sliding panel gave it a scrollbar during the animation, and `showModal()` focusing the Close button scrolled the dialog, making the panel jump up instead of slide. `clip` can't be scrolled at all, not even by focus. A click on the backdrop closes it.
 - Desktop popovers are disclosures: the chip has `aria-expanded` and `aria-controls`, the panel (`w-72 max-h-96`, `rounded-card border shadow-card`) follows it in tab order and closes on `Esc` (focus back to the chip), an outside click, or focus leaving.
 - The sheet Focus is trapped inside it, `Esc` closes it, and focus returns to the trigger when it closes.
 - Chips use `aria-pressed`. Groups are a `<fieldset>` with a `<legend>`.

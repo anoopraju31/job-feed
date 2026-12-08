@@ -19,11 +19,14 @@ export const CITY_OPTIONS = [
  * and these free-text values may be grouped before the filter UI is built.
  */
 export const EXPERIENCE_OPTIONS = [
-  "Internship",
-  "Fresher",
-  "Freshers welcome",
-  "0-1 years",
-  "0 to 1 year",
-  "0-2 yrs",
-  "1-3 years",
+  // "Internship",
+  // "Fresher",
+  // "Freshers welcome",
+  "0 - 1 years",
+  // "0 to 1 year",
+  "0 - 2 years",
+  "1 - 3 years",
+  "3 - 5 years",
+  "5 - 10 years",
+  "10+ years",
 ] as const;

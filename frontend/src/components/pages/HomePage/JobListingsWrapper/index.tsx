@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { LiveRegion } from "@/components/ui/LiveRegion";
+import { useFeedReady } from "@/hooks/useFeedUrlSync";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { combineJobPages } from "@/lib/combineJobPages";
 import { formatJobCount } from "@/lib/formatJobCount";
@@ -28,6 +29,8 @@ import type { ReactNode } from "react";
 export function JobListingsWrapper() {
   const dispatch = useAppDispatch();
   const args = useAppSelector(selectJobsQueryArgs);
+  // Waits until HomePage has read search and filters from the URL.
+  const feedReady = useFeedReady();
   const hasSearchOrFilters = useAppSelector(selectHasSearchOrFilters);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -41,7 +44,7 @@ export function JobListingsWrapper() {
     hasNextPage,
     fetchNextPage,
     refetch,
-  } = useGetJobsInfiniteQuery(args);
+  } = useGetJobsInfiniteQuery(args, { skip: !feedReady });
 
   const jobs = useMemo(() => combineJobPages(data?.pages ?? []), [data]);
 

@@ -2,6 +2,7 @@ import { http, HttpResponse, type AnyHandler } from "msw";
 
 import { env } from "@/config/env";
 
+import allFixtureJobs from "./fixtures/jobs-all.json";
 import fixtureJobs from "./fixtures/jobs.json";
 
 import type { Job, JobsResponse } from "@/types/job";
@@ -71,8 +72,19 @@ export function queryJobs(jobs: Job[], url: URL): JobsResponse | null {
   };
 }
 
-/** A GET /jobs handler over the given jobs (the 206-job fixture by default). */
-export function createJobsHandler(jobs: Job[] = fixtureJobs) {
+/** The backend's bool parsing for `fresher_only`: these mean false. */
+const FALSE_VALUES = new Set(["false", "0", "no", "off", "f", "n"]);
+
+/**
+ * A GET /jobs handler. Like the backend, it serves fresher posts only unless
+ * the request has `fresher_only=false`: `jobs` by default (the 206-job
+ * fixture), `allJobs` then (the 300-job fixture, which includes them).
+ * A test that passes its own `jobs` gets the same list either way.
+ */
+export function createJobsHandler(
+  jobs: Job[] = fixtureJobs,
+  allJobs: Job[] = jobs === fixtureJobs ? allFixtureJobs : jobs,
+) {
   return http.get(JOBS_URL, ({ request }) => {
     const url = new URL(request.url);
     const failMode = getFailMode(url);
@@ -84,7 +96,10 @@ export function createJobsHandler(jobs: Job[] = fixtureJobs) {
       );
     }
 
-    const body = queryJobs(jobs, url);
+    const fresherOnly = !FALSE_VALUES.has(
+      lower(url.searchParams.get("fresher_only") ?? "true"),
+    );
+    const body = queryJobs(fresherOnly ? jobs : allJobs, url);
     if (!body)
       return HttpResponse.json(
         { detail: "Invalid page or limit" },

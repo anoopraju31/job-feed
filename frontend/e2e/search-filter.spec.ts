@@ -222,6 +222,15 @@ test.describe("filters", () => {
         page.getByRole("button", { name: "Filters, 1 active" }),
       ).toBeVisible();
     } else {
+      // The "Fresher only" switch comes first; Space toggles it.
+      await page.keyboard.press("Tab");
+      const fresherOnly = page.getByRole("switch", { name: "Fresher only" });
+      await expect(fresherOnly).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(fresherOnly).not.toBeChecked();
+      await page.keyboard.press("Space");
+      await expect(fresherOnly).toBeChecked();
+
       await page.keyboard.press("Tab");
       const city = page.getByRole("button", { name: "City", exact: true });
       await expect(city).toBeFocused();
@@ -240,5 +249,85 @@ test.describe("filters", () => {
       await expect(active).toHaveAttribute("aria-expanded", "false");
     }
     await expect(headerCount(page)).not.toHaveText(formatCount(206));
+  });
+});
+
+test.describe("URL", () => {
+  test("search and filters are kept in the URL and survive a reload", async ({
+    page,
+    isMobile,
+  }) => {
+    await openFeed(page);
+    await searchBox(page).fill("product");
+    await searchBox(page).press("Enter");
+    if (isMobile) {
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filters" });
+      await sheet
+        .getByRole("checkbox", { name: "Bengaluru", exact: true })
+        .check();
+      await sheet.getByRole("button", { name: "Show jobs" }).click();
+    } else {
+      await page.getByRole("button", { name: "City", exact: true }).click();
+      await page
+        .getByRole("checkbox", { name: "Bengaluru", exact: true })
+        .check();
+      await page.keyboard.press("Escape");
+    }
+    await expect(page).toHaveURL(/\?q=product&city=Bengaluru$/);
+
+    const expected = formatCount(
+      countMatching((j) => matchesText("product")(j) && j.city === "Bengaluru"),
+    );
+    await expect(headerCount(page)).toHaveText(expected);
+
+    await page.reload();
+    await expect(searchBox(page)).toHaveValue("product");
+    await expect(headerCount(page)).toHaveText(expected);
+    await expect(
+      page.getByRole("button", {
+        name: isMobile ? "Filters, 1 active" : "City, 1 active",
+      }),
+    ).toBeVisible();
+  });
+
+  test("a shared link opens with its search and filters", async ({ page }) => {
+    await page.goto("/?q=analyst&city=Pune");
+    await expect(searchBox(page)).toHaveValue("analyst");
+    await expect(headerCount(page)).toHaveText(
+      formatCount(
+        countMatching((j) => matchesText("analyst")(j) && j.city === "Pune"),
+      ),
+    );
+  });
+});
+
+test.describe("Fresher only", () => {
+  test("is on by default; switching it off shows every job and is kept in the URL", async ({
+    page,
+    isMobile,
+  }) => {
+    await openFeed(page);
+    await expect(headerCount(page)).toHaveText(formatCount(206));
+
+    if (isMobile) {
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filters" });
+      const toggle = sheet.getByRole("switch", { name: "Fresher only" });
+      await expect(toggle).toBeChecked();
+      await toggle.click();
+      await sheet.getByRole("button", { name: "Show jobs" }).click();
+    } else {
+      const toggle = page.getByRole("switch", { name: "Fresher only" });
+      await expect(toggle).toBeChecked();
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+    }
+
+    await expect(headerCount(page)).toHaveText(formatCount(300));
+    await expect(page).toHaveURL(/\?fresher_only=false$/);
+
+    await page.reload();
+    await expect(headerCount(page)).toHaveText(formatCount(300));
   });
 });

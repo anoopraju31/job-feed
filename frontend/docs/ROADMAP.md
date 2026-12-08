@@ -46,7 +46,6 @@ A home page where a user can scroll through all jobs, narrow them down with sear
 ### Out of scope
 
 - Job detail page (cards link to the employer's site)
-- Search and filters saved in the URL (shareable links, back button)
 - Sorting options
 - Manual light/dark toggle
 - User accounts, saved jobs, applying in the app
@@ -88,11 +87,10 @@ A phase starts only after the previous one is ✅ Done, unless both are agreed t
 
 Collected from items left out of Phase 1. They are **not** commitments and have no order; each needs agreement before it becomes a phase.
 
-| Idea                          | Notes                                                   |
-| ----------------------------- | ------------------------------------------------------- |
-| Job detail page               | Needs a detail endpoint or more fields from the backend |
-| Search and filters in the URL | Shareable links and back-button support                 |
-| Sorting                       | Newest, relevance, etc. Needs backend support           |
-| Server-side first page        | Jobs visible without skeletons on first load            |
-| Manual theme toggle           | Design already supports it (`DESIGN.md` Section 4)      |
-| Saved jobs                    | Needs storage, and accounts if saved across devices     |
+| Idea                   | Notes                                                   |
+| ---------------------- | ------------------------------------------------------- |
+| Job detail page        | Needs a detail endpoint or more fields from the backend |
+| Sorting                | Newest, relevance, etc. Needs backend support           |
+| Server-side first page | Jobs visible without skeletons on first load            |
+| Manual theme toggle    | Design already supports it (`DESIGN.md` Section 4)      |
+| Saved jobs             | Needs storage, and accounts if saved across devices     |

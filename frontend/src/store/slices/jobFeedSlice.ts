@@ -17,11 +17,14 @@ export interface JobFeedState {
   /** Committed (debounced) search text, trimmed. */
   search: string;
   filters: JobFeedFilters;
+  /** Only posts open to freshers (0 to 1 year). On by default, like the backend. */
+  fresherOnly: boolean;
 }
 
 export const initialState: JobFeedState = {
   search: "",
   filters: { city: [], experience: [] },
+  fresherOnly: true,
 };
 
 /** Trims, drops blanks and duplicates. */
@@ -56,12 +59,26 @@ export const jobFeedSlice = createSlice({
         ? values.filter((v) => v !== value)
         : [...values, value];
     },
+    fresherOnlyChanged(state, action: PayloadAction<boolean>) {
+      state.fresherOnly = action.payload;
+    },
+    /** Clears city and experience, and turns "Fresher only" back on. */
     filtersCleared(state) {
       state.filters = initialState.filters;
+      state.fresherOnly = initialState.fresherOnly;
     },
     /** Resets search and filters (empty-state button). */
     feedReset() {
       return initialState;
+    },
+    /** Replaces search and filters, from the page URL (load, back/forward). */
+    feedRestored(state, action: PayloadAction<JobFeedState>) {
+      state.search = action.payload.search.trim();
+      state.filters = {
+        city: cleanValues(action.payload.filters.city),
+        experience: cleanValues(action.payload.filters.experience),
+      };
+      state.fresherOnly = action.payload.fresherOnly;
     },
   },
 });
@@ -71,7 +88,9 @@ export const {
   filtersApplied,
   filterToggled,
   filtersCleared,
+  fresherOnlyChanged,
   feedReset,
+  feedRestored,
 } = jobFeedSlice.actions;
 
 export default jobFeedSlice.reducer;
@@ -82,6 +101,8 @@ type WithJobFeed = { jobFeed: JobFeedState };
 
 export const selectSearch = (state: WithJobFeed) => state.jobFeed.search;
 export const selectFilters = (state: WithJobFeed) => state.jobFeed.filters;
+export const selectFresherOnly = (state: WithJobFeed) =>
+  state.jobFeed.fresherOnly;
 
 /**
  * Args for the jobs query. Memoized, so it returns the same object until
@@ -90,11 +111,12 @@ export const selectFilters = (state: WithJobFeed) => state.jobFeed.filters;
  * give an equal object (ARCHITECTURE.md Section 6.3).
  */
 export const selectJobsQueryArgs = createSelector(
-  [selectSearch, selectFilters],
-  (search, filters): JobsQueryArgs => ({
+  [selectSearch, selectFilters, selectFresherOnly],
+  (search, filters, fresherOnly): JobsQueryArgs => ({
     q: search,
     city: [...filters.city].sort(),
     experience: [...filters.experience].sort(),
+    fresherOnly,
   }),
 );
 

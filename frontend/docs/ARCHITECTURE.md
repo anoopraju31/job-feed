@@ -39,6 +39,7 @@ The frontend is purely a client of the backend. The backend lives in the same re
 | Data fetching            | **RTK Query** (`build.infiniteQuery`)                                           | Caching, page merging, loading and error flags                                  |
 | Styling                  | **Tailwind CSS v4** (`@tailwindcss/turbopack`) + `clsx` + `tailwind-merge`      | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
 | Icons                    | `lucide-react`                                                                  | See `DESIGN.md` Section 7                                                       |
+| Animation                | **Framer Motion** (`framer-motion`)                                             | Bottom sheet slide up/down only; everything else is CSS transitions             |
 | Unit and component tests | **Vitest 5** + React Testing Library + jsdom                                    |                                                                                 |
 | API mocking in tests     | **MSW**                                                                         | Intercepts `{API_BASE_URL}/jobs` in component and end-to-end tests              |
 | End-to-end tests         | **Playwright**                                                                  | Mobile viewport by default                                                      |
@@ -85,8 +86,9 @@ src/
 │   └── ui/                               # shared, phase-agnostic
 │       ├── Button/
 │       ├── Chip/
+│       ├── Switch/                        # on/off switch (Fresher only)
 │       ├── Tag/
-│       ├── Sheet/
+│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts keeps the page still, scrollbar kept
 │       ├── Popover/
 │       ├── VisuallyHidden/
 │       └── LiveRegion/                     # polite role="status" announcer
@@ -103,7 +105,8 @@ src/
 ├── hooks/
 │   ├── useDebouncedValue.ts
 │   ├── useInfiniteScroll.ts
-│   └── useMediaQuery.ts
+│   ├── useMediaQuery.ts
+│   └── useFeedUrlSync.ts                 # search + filters ↔ page URL (Section 5.4)
 │
 ├── lib/
 │   ├── cn.ts                             # clsx + tailwind-merge (DESIGN.md Section 8.2)
@@ -111,6 +114,7 @@ src/
 │   ├── getInitials.ts                    # "Orbit Retail" → "OR"
 │   ├── combineJobPages.ts                # joins pages, de-duplicates by id (Section 6.4)
 │   ├── formatJobCount.ts                 # 1248 → "1,248 jobs"
+│   ├── feedUrl.ts                        # page URL ↔ { search, filters }
 │   └── buildJobsQuery.ts                 # args → URLSearchParams
 │
 ├── types/
@@ -120,7 +124,8 @@ src/
 │   └── env.ts                            # reads and validates NEXT_PUBLIC_API_BASE_URL
 │
 ├── mocks/                                # tests and dev mocking; app code imports only mockingReady
-│   ├── fixtures/jobs.json                # sample jobs in the backend's shape
+│   ├── fixtures/jobs.json                # the backend's default result (fresher only, 206 jobs)
+│   ├── fixtures/jobs-all.json            # its result with fresher_only=false (300 jobs)
 │   ├── handlers.ts                       # MSW handlers for tests
 │   ├── server.ts                         # MSW node server for Vitest
 │   ├── browser.ts                        # MSW browser worker (development only)
@@ -203,6 +208,7 @@ RootState = {
       city: string[];          // [] = all cities
       experience: string[];    // [] = all levels
     };
+    fresherOnly: boolean;      // default true, like the backend
   };
   jobsApi: { /* RTK Query cache, managed by RTK */ };
 }
@@ -210,25 +216,38 @@ RootState = {
 
 **What goes where**
 
-| Data                                             | Lives in                  | Why                                                                |
-| ------------------------------------------------ | ------------------------- | ------------------------------------------------------------------ |
-| Fetched jobs, page info, loading and error flags | RTK Query cache           | Server data. RTK handles caching and page merging                  |
-| Committed search text and applied filters        | `jobFeed` slice           | Shared by the header (writes) and the list (reads)                 |
-| Text being typed in the search box               | `JobSearch` local state   | Changes on every keystroke. Only the debounced value goes to Redux |
-| Filter choices in the open mobile sheet          | `FilterSheet` local state | A draft. Committed to Redux on "Show jobs"                         |
-| Sheet or popover open                            | Component local state     | UI only                                                            |
+| Data                                             | Lives in                  | Why                                                                                        |
+| ------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------ |
+| Fetched jobs, page info, loading and error flags | RTK Query cache           | Server data. RTK handles caching and page merging                                          |
+| Committed search text and applied filters        | `jobFeed` slice           | Shared by the header (writes) and the list (reads). Mirrored in the page URL (Section 5.4) |
+| Text being typed in the search box               | `JobSearch` local state   | Changes on every keystroke. Only the debounced value goes to Redux                         |
+| Filter choices in the open mobile sheet          | `FilterSheet` local state | A draft. Committed to Redux on "Show jobs"                                                 |
+| Sheet or popover open                            | Component local state     | UI only                                                                                    |
 
 ### 5.3 `jobFeedSlice` actions
 
-| Action           | Payload                | Effect                                             |
-| ---------------- | ---------------------- | -------------------------------------------------- |
-| `searchChanged`  | `string`               | Sets `search` (trimmed)                            |
-| `filtersApplied` | `{ city, experience }` | Replaces `filters` (from the mobile sheet)         |
-| `filterToggled`  | `{ key, value }`       | Adds or removes one value (desktop popovers)       |
-| `filtersCleared` | —                      | Resets `filters`                                   |
-| `feedReset`      | —                      | Resets `search` and `filters` (empty-state button) |
+| Action               | Payload                            | Effect                                                     |
+| -------------------- | ---------------------------------- | ---------------------------------------------------------- |
+| `searchChanged`      | `string`                           | Sets `search` (trimmed)                                    |
+| `filtersApplied`     | `{ city, experience }`             | Replaces `filters` (from the mobile sheet)                 |
+| `filterToggled`      | `{ key, value }`                   | Adds or removes one value (desktop popovers)               |
+| `filtersCleared`     | —                                  | Resets `filters` and turns `fresherOnly` back on           |
+| `fresherOnlyChanged` | `boolean`                          | Sets `fresherOnly` (the "Fresher only" switch)             |
+| `feedReset`          | —                                  | Resets everything to the default (empty-state button)      |
+| `feedRestored`       | `{ search, filters, fresherOnly }` | Replaces all three, from the page URL (load, back/forward) |
 
 Selectors: `selectJobsQueryArgs` (memoized with `createSelector`, so the query hook gets a stable object; it also **sorts** `city` and `experience`, see Section 6.3) and `selectActiveFilterCount`.
+
+### 5.4 Search and filters in the URL
+
+The page URL mirrors the `jobFeed` slice, so a link can be shared and a reload keeps the search and filters: `/?q=analyst&city=Pune&city=Remote&experience=Internship`. Redux stays the source of truth. `useFeedUrlSync` (called by `HomePage`) does the syncing; `lib/feedUrl.ts` reads and writes the query string.
+
+- **On load:** a layout effect reads `window.location.search` and dispatches `feedRestored`, before the first paint. Not during render: the page is prerendered without the URL (reading it in render needs `useSearchParams` and a Suspense fallback in the static shell), and the first render in the browser must match the server's. A URL with no search or filter params leaves the store as it is.
+- **No wasted request:** the header and the list call the jobs query with `skip: !useFeedReady()`. `HomePage` provides `FeedReadyContext`, false until the URL has been read, so the first request already has the URL's search and filters. Components rendered on their own (tests) get the default, true.
+- **On change:** the committed search (debounced) and applied filters are written with `history.replaceState`, which Next.js integrates with its router. Replace, not push, so typing doesn't fill the history. Other query params (such as the mock API's `__fail`) are kept; empty values are left out and filters are sorted, so the default feed is `/` and the same filters always give the same URL.
+- **Back and forward:** `popstate` restores the state from the URL.
+- **Validation:** filter values not in `lib/filterOptions.ts` are dropped when reading the URL.
+- **Fresher only:** written as `fresher_only=false` only when off; anything else (or nothing) reads as on.
 
 ---
 
@@ -301,7 +320,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 
 ### 6.3 How search and filters drive fetching
 
-1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it. It remembers the last value it sent (trimmed); a committed search that differs came from elsewhere (the empty state's `feedReset`) and replaces what's typed. Its own searches arriving never overwrite newer typing.
+1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it. It remembers the last value it sent (trimmed); a committed search that differs came from elsewhere (the empty state's `feedReset`) and replaces what's typed. Its own searches arriving never overwrite newer typing. Before sending a debounced value it also checks the store: if the search there no longer matches what the box last sent, a reset landed that the box hasn't applied yet (React can run the debounce effect from an older render after the reset), so it doesn't send.
 2. `selectJobsQueryArgs` returns new args.
 3. `useGetJobsInfiniteQuery(args)` sees a new cache key and fetches page 1 for those args.
 4. Until page 1 arrives, the hook still returns the previous list in `data`, while `currentData` is `undefined`. The list is dimmed (`DESIGN.md` Section 5.7) instead of being replaced with skeletons.
@@ -313,6 +332,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 - The search (`args.q`) is sent as `text`, only when it isn't empty after trimming.
 - `city` and `experience` are repeated for each value: `?city=Gurugram&city=Pune`.
 - Values are trimmed, de-duplicated and sorted, so the same filters always give the same URL.
+- `fresher_only=false` is sent only when "Fresher only" is off. Left out, the backend uses its default (`true`: posts accepting 0 or 1 years, internships included).
 - **Cache key:** RTK Query builds the cache key from the args object, not the URL. So `selectJobsQueryArgs` sorts the arrays too; only then do the same filters chosen in a different order share one cache entry.
 
 ### 6.4 Combining pages
@@ -493,7 +513,6 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 
 ## 12. Out of scope for Phase 1 (possible later work)
 
-- Search and filters in the URL (shareable links, back-button support)
 - Server-side prefetch of page 1 so the first jobs appear without skeletons
 - A job detail page (cards link out to `url` for now)
 - A manual theme toggle (`DESIGN.md` Section 4)
@@ -506,26 +525,29 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 
 ## 13. Decision log
 
-| #   | Date       | Decision                                                                                                                           | Reason                                                                                                                                                                                                                                       |
-| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 2026-12-07 | Next.js App Router with `src/`                                                                                                     | Project requirement                                                                                                                                                                                                                          |
-| 2   | 2026-12-07 | RTK Query **infinite query** for the feed                                                                                          | Built into RTK 2.6+. Handles page params, merging and per-args caching without hand-written page logic                                                                                                                                       |
-| 3   | 2026-12-07 | Store created per request in a client `StoreProvider`                                                                              | A module-level store would be shared between users on the server                                                                                                                                                                             |
-| 4   | 2026-12-07 | Search and filters in a Redux slice, not in the URL                                                                                | Keeps Phase 1 small. URL sync is listed in Section 12                                                                                                                                                                                        |
-| 5   | 2026-12-07 | Call the separately deployed backend directly from the browser. MSW stands in for it in tests and, optionally, offline development | The API lives in its own deployment. A Next.js rewrite proxy is kept as a fallback if CORS can't be set up (Section 9.3)                                                                                                                     |
-| 8   | 2026-12-07 | Backend param names isolated in `lib/buildJobsQuery.ts`                                                                            | The contract isn't confirmed, so a change only touches one file                                                                                                                                                                              |
-| 6   | 2026-12-07 | Keep API field names in snake_case                                                                                                 | No mapping layer to maintain                                                                                                                                                                                                                 |
-| 7   | 2026-12-07 | Tailwind CSS v4, no CSS Modules                                                                                                    | Project requirement. Theme defined in CSS (`@theme`) mapped to CSS variables, so dark mode needs no `dark:` classes                                                                                                                          |
-| 9   | 2026-12-08 | Import order uses `eslint-plugin-import-x`                                                                                         | The `eslint-plugin-import` bundled by `eslint-config-next` crashes on `import/order` under ESLint 10. Revisit when it supports ESLint 10                                                                                                     |
-| 10  | 2026-12-08 | Node.js 24.15+                                                                                                                     | Required by Vitest 5 and jsdom 31 (Next.js Vitest guide)                                                                                                                                                                                     |
-| 11  | 2026-12-08 | Unhandled requests in tests fail the test in `afterEach`                                                                           | The data layer catches fetch errors, so MSW's `error` strategy alone would let a test with an unmocked request pass while showing the error UI                                                                                               |
-| 12  | 2026-12-08 | Backend contract confirmed and extended: repeatable `city` and `experience`, new `text` param (title or company), CORS             | The backend is in this repo. `q` and `search(role_contains=...)` are left unchanged because the hiring task runs hidden tests against them                                                                                                   |
-| 13  | 2026-12-08 | City and experience filter options are a fixed list in `lib/filterOptions.ts`, taken from the backend's data                       | There is no options endpoint, and the values only change when `data/jobs.json` does                                                                                                                                                          |
-| 14  | 2026-12-08 | `StoreProvider` creates the store with `useState(makeStore)`, not `useRef`                                                         | Reading `ref.current` during render is flagged by the React Hooks lint rules (v7). Lazy `useState` creates the store once with no ref                                                                                                        |
-| 15  | 2026-12-08 | Response shape checked with `responseSchema` + `catchSchemaFailure`, not by throwing in `transformResponse`                        | RTK treats an error thrown in `transformResponse` as unhandled: it logs `console.error` (breaks AC-6.8) and loses the error type. The schema route gives a normal error state. No schema library needed                                      |
-| 16  | 2026-12-08 | Dev MSW worker loaded through a server stub plus a browser-only `resolveAlias`, behind a literal env check                         | `msw/browser` can't be resolved for the server bundle; the literal check lets the bundler remove MSW from production (verified: 0 client chunks contain it)                                                                                  |
-| 17  | 2026-12-08 | Virtualize the job list with `@tanstack/react-virtual` (`useWindowVirtualizer`), added as step P1-S16a                             | Keeps the DOM and React work flat as the feed grows (10,000 cards would be ~200,000 DOM nodes). Window scrolling keeps the page's normal scroll, sticky header and infinite-scroll sentinel. Headless, ~5 KB, measures variable card heights |
-| 18  | 2026-12-08 | Dev MSW worker starts when `MockProvider` loads; requests wait on `waitForMocking()` instead of the app waiting to render          | Starting it in an effect broke under Strict Mode (the second `start()` throws, so requests went to the real API) and hiding `children` until ready tripped Next.js instant-navigation validation. Found by the e2e tests                     |
+| #   | Date       | Decision                                                                                                                                 | Reason                                                                                                                                                                                                                                                     |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 2026-12-07 | Next.js App Router with `src/`                                                                                                           | Project requirement                                                                                                                                                                                                                                        |
+| 2   | 2026-12-07 | RTK Query **infinite query** for the feed                                                                                                | Built into RTK 2.6+. Handles page params, merging and per-args caching without hand-written page logic                                                                                                                                                     |
+| 3   | 2026-12-07 | Store created per request in a client `StoreProvider`                                                                                    | A module-level store would be shared between users on the server                                                                                                                                                                                           |
+| 4   | 2026-12-07 | Search and filters in a Redux slice, not in the URL                                                                                      | Keeps Phase 1 small. **Superseded by #20** (URL sync added)                                                                                                                                                                                                |
+| 5   | 2026-12-07 | Call the separately deployed backend directly from the browser. MSW stands in for it in tests and, optionally, offline development       | The API lives in its own deployment. A Next.js rewrite proxy is kept as a fallback if CORS can't be set up (Section 9.3)                                                                                                                                   |
+| 8   | 2026-12-07 | Backend param names isolated in `lib/buildJobsQuery.ts`                                                                                  | The contract isn't confirmed, so a change only touches one file                                                                                                                                                                                            |
+| 6   | 2026-12-07 | Keep API field names in snake_case                                                                                                       | No mapping layer to maintain                                                                                                                                                                                                                               |
+| 7   | 2026-12-07 | Tailwind CSS v4, no CSS Modules                                                                                                          | Project requirement. Theme defined in CSS (`@theme`) mapped to CSS variables, so dark mode needs no `dark:` classes                                                                                                                                        |
+| 9   | 2026-12-08 | Import order uses `eslint-plugin-import-x`                                                                                               | The `eslint-plugin-import` bundled by `eslint-config-next` crashes on `import/order` under ESLint 10. Revisit when it supports ESLint 10                                                                                                                   |
+| 10  | 2026-12-08 | Node.js 24.15+                                                                                                                           | Required by Vitest 5 and jsdom 31 (Next.js Vitest guide)                                                                                                                                                                                                   |
+| 11  | 2026-12-08 | Unhandled requests in tests fail the test in `afterEach`                                                                                 | The data layer catches fetch errors, so MSW's `error` strategy alone would let a test with an unmocked request pass while showing the error UI                                                                                                             |
+| 12  | 2026-12-08 | Backend contract confirmed and extended: repeatable `city` and `experience`, new `text` param (title or company), CORS                   | The backend is in this repo. `q` and `search(role_contains=...)` are left unchanged because the hiring task runs hidden tests against them                                                                                                                 |
+| 13  | 2026-12-08 | City and experience filter options are a fixed list in `lib/filterOptions.ts`, taken from the backend's data                             | There is no options endpoint, and the values only change when `data/jobs.json` does                                                                                                                                                                        |
+| 14  | 2026-12-08 | `StoreProvider` creates the store with `useState(makeStore)`, not `useRef`                                                               | Reading `ref.current` during render is flagged by the React Hooks lint rules (v7). Lazy `useState` creates the store once with no ref                                                                                                                      |
+| 15  | 2026-12-08 | Response shape checked with `responseSchema` + `catchSchemaFailure`, not by throwing in `transformResponse`                              | RTK treats an error thrown in `transformResponse` as unhandled: it logs `console.error` (breaks AC-6.8) and loses the error type. The schema route gives a normal error state. No schema library needed                                                    |
+| 16  | 2026-12-08 | Dev MSW worker loaded through a server stub plus a browser-only `resolveAlias`, behind a literal env check                               | `msw/browser` can't be resolved for the server bundle; the literal check lets the bundler remove MSW from production (verified: 0 client chunks contain it)                                                                                                |
+| 17  | 2026-12-08 | Virtualize the job list with `@tanstack/react-virtual` (`useWindowVirtualizer`), added as step P1-S16a                                   | Keeps the DOM and React work flat as the feed grows (10,000 cards would be ~200,000 DOM nodes). Window scrolling keeps the page's normal scroll, sticky header and infinite-scroll sentinel. Headless, ~5 KB, measures variable card heights               |
+| 18  | 2026-12-08 | Dev MSW worker starts when `MockProvider` loads; requests wait on `waitForMocking()` instead of the app waiting to render                | Starting it in an effect broke under Strict Mode (the second `start()` throws, so requests went to the real API) and hiding `children` until ready tripped Next.js instant-navigation validation. Found by the e2e tests                                   |
+| 19  | 2026-12-08 | Framer Motion for the bottom sheet's slide up and slide down                                                                             | Exit animations need the sheet kept mounted (and the dialog open) until the slide ends; `AnimatePresence` does that. CSS `@starting-style` only covered the open. Used for the sheet only                                                                  |
+| 20  | 2026-12-09 | Search and filters mirrored in the page URL (`useFeedUrlSync`), read in a layout effect; jobs query skipped until then. Supersedes #4    | Requested: shareable links and reloads that keep the search. Reading the URL after hydration keeps the prerendered page and avoids hydration mismatches; skipping the query until then avoids a wasted unfiltered request                                  |
+| 21  | 2026-12-09 | "Fresher only" switch: `jobFeed.fresherOnly` (default true), sent as `fresher_only=false` only when off; not counted as an active filter | Maps to the backend's existing `fresher_only` param (default true), so the default feed is unchanged. Off widens the feed, so it isn't shown in "N active"; Clear all and reset return to the default. MSW serves `jobs-all.json` for `fresher_only=false` |
 
 ---
 

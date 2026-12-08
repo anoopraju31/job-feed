@@ -23,4 +23,6 @@ export interface JobsQueryArgs {
   q: string;
   city: string[];
   experience: string[];
+  /** Only posts open to freshers. The backend's default (true) when left out. */
+  fresherOnly?: boolean;
 }

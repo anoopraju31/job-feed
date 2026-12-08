@@ -95,3 +95,22 @@ describe("MSW jobs handler failure switch (__fail)", () => {
     expect(await status("page=0")).toBe(422);
   });
 });
+
+describe("MSW jobs handler fresher_only", () => {
+  const total = async (params: string) =>
+    (
+      (await (await fetch(`${JOBS_URL}?${params}`)).json()) as {
+        total_jobs: number;
+      }
+    ).total_jobs;
+
+  it("serves fresher posts only by default, like the backend", async () => {
+    expect(await total("page=1")).toBe(206);
+    expect(await total("page=1&fresher_only=true")).toBe(206);
+  });
+
+  it("serves every post with fresher_only=false", async () => {
+    expect(await total("page=1&fresher_only=false")).toBe(300);
+    expect(await total("page=1&fresher_only=0")).toBe(300);
+  });
+});
