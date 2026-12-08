@@ -84,14 +84,19 @@ describe("JobFeedHeader", () => {
     renderWithStore(<JobFeedHeader />);
     expect(screen.getByRole("banner")).toHaveClass(
       "sticky",
-      "-top-16",
+      "-top-13",
       "md:top-0",
     );
     // The title row is exactly the height the header hides on mobile.
     expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass(
-      "h-16",
+      "h-13",
       "md:h-auto",
     );
+    // Once stuck, the controls keep space above them.
+    expect(
+      screen.getByRole("searchbox").closest("form")?.parentElement
+        ?.parentElement,
+    ).toHaveClass("pt-3", "md:pt-0");
   });
 
   it("shows the bottom border only after the title scrolls away", () => {
