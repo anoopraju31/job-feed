@@ -547,6 +547,8 @@ Tags wrap with an 8px gap.
 | No results for the current query | "No jobs match your search" | Clear search & filters |
 | Feed is empty (no query)         | "No jobs posted yet"        | (none)                 |
 
+Bodies: "Try different keywords or remove a filter." (no results) and "New openings will show up here." (empty feed). Both use the Lucide `SearchX` icon; the first-page error uses `CircleAlert`. The heading uses `text-card-title` (22px from `md`, 19px below), the closest type token.
+
 **Accessibility:** rendered inside the `role="status"` live region so the change is announced.
 
 ### 5.9 Infinite scroll states (inside JobListings)

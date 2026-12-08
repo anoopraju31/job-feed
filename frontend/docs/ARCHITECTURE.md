@@ -71,6 +71,7 @@ src/
 │   │       │       └── FilterPopover/      # ≥ md inline chips
 │   │       └── JobListingsWrapper/
 │   │           ├── index.tsx
+│   │           ├── FeedMessage/                # shared layout for empty and error states
 │   │           ├── NoJobListings/
 │   │           ├── JobListingsError/
 │   │           ├── JobListingsLoading/
