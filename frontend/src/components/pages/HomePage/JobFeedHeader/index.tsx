@@ -6,6 +6,7 @@ import { useGetJobsInfiniteQuery } from "@/store/api/jobsApi";
 import { useAppSelector } from "@/store/hooks";
 import { selectJobsQueryArgs } from "@/store/slices/jobFeedSlice";
 
+import { JobFilter } from "./JobFilter";
 import { JobSearch } from "./JobSearch";
 
 /**
@@ -74,9 +75,12 @@ export function JobFeedHeader() {
             </p>
           )}
         </div>
-        {/* Controls row: search, then filters (P1-S20, P1-S21). */}
-        <div className="pb-3 md:pb-4">
-          <JobSearch />
+        {/* Controls row: search, then filters. */}
+        <div className="flex items-start gap-2 pb-3 md:gap-3 md:pb-4">
+          <div className="min-w-0 flex-1">
+            <JobSearch />
+          </div>
+          <JobFilter />
         </div>
       </div>
     </header>

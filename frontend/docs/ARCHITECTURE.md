@@ -213,7 +213,7 @@ RootState = {
 | Fetched jobs, page info, loading and error flags | RTK Query cache           | Server data. RTK handles caching and page merging                  |
 | Committed search text and applied filters        | `jobFeed` slice           | Shared by the header (writes) and the list (reads)                 |
 | Text being typed in the search box               | `JobSearch` local state   | Changes on every keystroke. Only the debounced value goes to Redux |
-| Filter choices in the open mobile sheet          | `FilterSheet` local state | A draft. Committed to Redux on "Show N jobs"                       |
+| Filter choices in the open mobile sheet          | `FilterSheet` local state | A draft. Committed to Redux on "Show jobs"                         |
 | Sheet or popover open                            | Component local state     | UI only                                                            |
 
 ### 5.3 `jobFeedSlice` actions

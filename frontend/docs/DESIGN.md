@@ -451,8 +451,9 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 - **Sheet:** slides up from the bottom, `max-h-[85dvh]`, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
   - Body: scrollable filter groups.
-  - Sticky footer: "Clear all" (text button) and "Show N jobs" (primary, full width).
-- Filters are applied when "Show N jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing.
+  - Sticky footer: "Clear all" (text button, clears the draft only, disabled when the draft is empty) and "Show jobs" (primary, fills the rest of the row).
+- Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
+- Until the ≥ md chips exist (P1-S21), the trigger and sheet are used at every width. The trigger sits to the right of the search box in the controls row.
 
 **≥ md: inline filter chips**
 
