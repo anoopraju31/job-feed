@@ -39,6 +39,7 @@ The frontend is purely a client of the backend. The backend lives in the same re
 | Data fetching            | **RTK Query** (`build.infiniteQuery`)                                           | Caching, page merging, loading and error flags                                  |
 | Styling                  | **Tailwind CSS v4** (`@tailwindcss/turbopack`) + `clsx` + `tailwind-merge`      | No CSS Modules. Theme in `globals.css`, see `DESIGN.md` Section 3 and Section 8 |
 | Icons                    | `lucide-react`                                                                  | See `DESIGN.md` Section 7                                                       |
+| Animation                | **Framer Motion** (`framer-motion`)                                             | Bottom sheet slide up/down only; everything else is CSS transitions             |
 | Unit and component tests | **Vitest 5** + React Testing Library + jsdom                                    |                                                                                 |
 | API mocking in tests     | **MSW**                                                                         | Intercepts `{API_BASE_URL}/jobs` in component and end-to-end tests              |
 | End-to-end tests         | **Playwright**                                                                  | Mobile viewport by default                                                      |
@@ -86,7 +87,7 @@ src/
 │       ├── Button/
 │       ├── Chip/
 │       ├── Tag/
-│       ├── Sheet/
+│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts keeps the page still, scrollbar kept
 │       ├── Popover/
 │       ├── VisuallyHidden/
 │       └── LiveRegion/                     # polite role="status" announcer
@@ -301,7 +302,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 
 ### 6.3 How search and filters drive fetching
 
-1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it. It remembers the last value it sent (trimmed); a committed search that differs came from elsewhere (the empty state's `feedReset`) and replaces what's typed. Its own searches arriving never overwrite newer typing.
+1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it. It remembers the last value it sent (trimmed); a committed search that differs came from elsewhere (the empty state's `feedReset`) and replaces what's typed. Its own searches arriving never overwrite newer typing. Before sending a debounced value it also checks the store: if the search there no longer matches what the box last sent, a reset landed that the box hasn't applied yet (React can run the debounce effect from an older render after the reset), so it doesn't send.
 2. `selectJobsQueryArgs` returns new args.
 3. `useGetJobsInfiniteQuery(args)` sees a new cache key and fetches page 1 for those args.
 4. Until page 1 arrives, the hook still returns the previous list in `data`, while `currentData` is `undefined`. The list is dimmed (`DESIGN.md` Section 5.7) instead of being replaced with skeletons.
@@ -526,6 +527,7 @@ Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.t
 | 16  | 2026-12-08 | Dev MSW worker loaded through a server stub plus a browser-only `resolveAlias`, behind a literal env check                         | `msw/browser` can't be resolved for the server bundle; the literal check lets the bundler remove MSW from production (verified: 0 client chunks contain it)                                                                                  |
 | 17  | 2026-12-08 | Virtualize the job list with `@tanstack/react-virtual` (`useWindowVirtualizer`), added as step P1-S16a                             | Keeps the DOM and React work flat as the feed grows (10,000 cards would be ~200,000 DOM nodes). Window scrolling keeps the page's normal scroll, sticky header and infinite-scroll sentinel. Headless, ~5 KB, measures variable card heights |
 | 18  | 2026-12-08 | Dev MSW worker starts when `MockProvider` loads; requests wait on `waitForMocking()` instead of the app waiting to render          | Starting it in an effect broke under Strict Mode (the second `start()` throws, so requests went to the real API) and hiding `children` until ready tripped Next.js instant-navigation validation. Found by the e2e tests                     |
+| 19  | 2026-12-08 | Framer Motion for the bottom sheet's slide up and slide down                                                                       | Exit animations need the sheet kept mounted (and the dialog open) until the slide ends; `AnimatePresence` does that. CSS `@starting-style` only covered the open. Used for the sheet only                                                    |
 
 ---
 

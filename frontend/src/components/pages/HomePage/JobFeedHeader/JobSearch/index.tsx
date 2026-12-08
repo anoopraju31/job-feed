@@ -10,7 +10,7 @@ import {
 import { Search, X } from "lucide-react";
 
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { searchChanged, selectSearch } from "@/store/slices/jobFeedSlice";
 
 /** How long typing must pause before the search runs (AC-3.1). */
@@ -23,6 +23,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
  */
 export function JobSearch() {
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const committedSearch = useAppSelector(selectSearch);
@@ -60,8 +61,14 @@ export function JobSearch() {
   }, [committedSearch]);
 
   useEffect(() => {
-    if (debouncedText === latestTextRef.current) send(debouncedText);
-  }, [send, debouncedText]);
+    if (debouncedText !== latestTextRef.current) return;
+    // The search was changed from outside (a reset) since this box last sent
+    // one, and the effect above hasn't replaced the text yet: React can run
+    // this effect, from an older render, after the reset was dispatched.
+    // Sending now would undo the reset.
+    if (store.getState().jobFeed.search !== lastSentRef.current) return;
+    send(debouncedText);
+  }, [send, store, debouncedText]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

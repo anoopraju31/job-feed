@@ -66,13 +66,27 @@ describe("Sheet", () => {
     );
   });
 
-  it("locks page scroll while open", async () => {
+  it("can never scroll itself, so the slide shows no scrollbar and focus can't jump it", async () => {
     const { user } = renderUi(<Harness />);
     await user.click(screen.getByRole("button", { name: "Filters" }));
-    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(sheet()).toHaveClass("overflow-clip");
+  });
+
+  it("stops the page from scrolling while open, without hiding its scrollbar", async () => {
+    const { user } = renderUi(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    const wheel = () =>
+      new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+
+    const whileOpen = wheel();
+    document.body.dispatchEvent(whileOpen);
+    expect(whileOpen.defaultPrevented).toBe(true);
+    expect(document.documentElement.style.overflow).toBe("");
 
     await user.click(screen.getByRole("button", { name: "Close" }));
-    expect(document.documentElement.style.overflow).toBe("");
+    const afterClose = wheel();
+    document.body.dispatchEvent(afterClose);
+    expect(afterClose.defaultPrevented).toBe(false);
   });
 
   it("closes on Esc and returns focus to the trigger", async () => {

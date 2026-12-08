@@ -126,7 +126,10 @@ describe("FilterPopover (desktop chips)", () => {
     expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
 
     act(() => screenWidth.resize(true));
-    expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
+    // Removed once its slide down has finished.
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull(),
+    );
     expect(store.getState().jobFeed.filters.city).toEqual(["Pune"]);
 
     // Back to mobile: the sheet stays closed.

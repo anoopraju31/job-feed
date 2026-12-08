@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { AnimatePresence } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -62,7 +63,11 @@ export function JobFilter() {
           </span>
         )}
       </Button>
-      {isSheetOpen && <FilterSheet onClose={() => setSheetOpen(false)} />}
+      {/* Keeps the sheet mounted while it slides down. A new sheet, with a
+          fresh draft, is mounted on each open. */}
+      <AnimatePresence>
+        {isSheetOpen && <FilterSheet onClose={() => setSheetOpen(false)} />}
+      </AnimatePresence>
 
       <div className="hidden shrink-0 items-center gap-2 md:flex">
         <FilterPopover filterKey="city" label="City" options={CITY_OPTIONS} />

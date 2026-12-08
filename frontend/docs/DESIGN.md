@@ -194,10 +194,10 @@ Stick to these steps. Arbitrary spacing values (`p-[13px]`) are not allowed.
 | `--shadow-sheet`    | `shadow-sheet`    | `0 -8px 24px rgba(20, 22, 31, 0.12)` | Bottom sheet                                               |
 | `--ease-soft`       | `ease-soft`       | `cubic-bezier(0.2, 0.8, 0.2, 1)`     | All transitions                                            |
 | —                   | `duration-150`    | 150ms                                | Hover and press                                            |
-| —                   | `duration-200`    | 200ms                                | Sheet open, fade-in                                        |
+| —                   | `duration-200`    | 200ms                                | Sheet open (160ms close), fade-in                          |
 | `--animate-shimmer` | `animate-shimmer` | 1.4s linear infinite                 | Skeleton shimmer                                           |
 
-**Reduced motion:** every animation and transition uses the `motion-safe:` variant (for example `motion-safe:transition-colors motion-safe:animate-shimmer`), so nothing moves when the user has asked for reduced motion.
+**Reduced motion:** every CSS animation and transition uses the `motion-safe:` variant (for example `motion-safe:transition-colors motion-safe:animate-shimmer`), so nothing moves when the user has asked for reduced motion. The bottom sheet animates with Framer Motion inside `MotionConfig reducedMotion="user"`: under reduced motion it doesn't slide, and only the backdrop fades.
 
 ### 3.6 Layout and breakpoints
 
@@ -475,7 +475,7 @@ The actual filter fields and their values are defined per phase in the phase doc
 
 **Accessibility**
 
-- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (`@starting-style`, only with motion allowed) and closes without animation. It locks page scroll while open. A click on the backdrop closes it.
+- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (200ms, `ease-soft`) and slides down on close (160ms, accelerating), with Framer Motion; the backdrop (`bg-black/40`, its own element, since `::backdrop` can't animate out) fades with it. `JobFilter` renders it inside `AnimatePresence`, which keeps it mounted until the slide down ends. Esc is handled by the sheet (the `cancel` event is prevented) so it slides down too. While it's open the page behind can't scroll, but its scrollbar stays (`overflow: hidden` would hide it and bring it back on close, which flickers): `lockPageScroll` cancels wheel and touch scrolling outside the sheet's body (and at the body's ends), and puts the page back if it scrolls any other way. The dialog itself is `overflow-clip`: dialogs default to `overflow: auto`, so the sliding panel gave it a scrollbar during the animation, and `showModal()` focusing the Close button scrolled the dialog, making the panel jump up instead of slide. `clip` can't be scrolled at all, not even by focus. A click on the backdrop closes it.
 - Desktop popovers are disclosures: the chip has `aria-expanded` and `aria-controls`, the panel (`w-72 max-h-96`, `rounded-card border shadow-card`) follows it in tab order and closes on `Esc` (focus back to the chip), an outside click, or focus leaving.
 - The sheet Focus is trapped inside it, `Esc` closes it, and focus returns to the trigger when it closes.
 - Chips use `aria-pressed`. Groups are a `<fieldset>` with a `<legend>`.

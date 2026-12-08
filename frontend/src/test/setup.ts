@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { MotionGlobalConfig } from "framer-motion";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "@/mocks/server";
@@ -9,6 +10,10 @@ import { installMatchMediaDefault } from "./matchMedia";
 
 installDialogShim();
 installMatchMediaDefault();
+
+// Framer Motion animations finish at once in tests; the slide itself is
+// checked in a real browser (e2e).
+MotionGlobalConfig.skipAnimations = true;
 
 // Tests never reach the real backend (ARCHITECTURE.md Section 10).
 // "error" makes an unmocked request reject and prints its method and URL.
