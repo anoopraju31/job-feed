@@ -42,7 +42,7 @@ export function SkeletonJobListingCard() {
 
       <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex h-lh w-full items-center text-small">
-          <Block className="h-3.25 w-[35%]" />
+          <Block className="h-3.25 w-7/20" />
         </div>
         <Block className="h-12 w-30 shrink-0 rounded-button md:h-11" />
       </div>
