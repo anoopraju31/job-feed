@@ -299,7 +299,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 
 ### 6.3 How search and filters drive fetching
 
-1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it.
+1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it. It remembers the last value it sent (trimmed); a committed search that differs came from elsewhere (the empty state's `feedReset`) and replaces what's typed. Its own searches arriving never overwrite newer typing.
 2. `selectJobsQueryArgs` returns new args.
 3. `useGetJobsInfiniteQuery(args)` sees a new cache key and fetches page 1 for those args.
 4. Until page 1 arrives, the hook still returns the previous list in `data`, while `currentData` is `undefined`. The list is dimmed (`DESIGN.md` Section 5.7) instead of being replaced with skeletons.

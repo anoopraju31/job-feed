@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { Search, X } from "lucide-react";
 
@@ -33,20 +40,37 @@ export function JobSearch() {
     setTextState(next);
   }
 
+  // The last search this box sent, as the store keeps it (trimmed). A
+  // committed search that differs came from elsewhere, such as the
+  // empty state's "Clear search & filters", and replaces what's typed.
+  const lastSentRef = useRef(committedSearch);
+  const send = useCallback(
+    (value: string) => {
+      lastSentRef.current = value.trim();
+      dispatch(searchChanged(value));
+    },
+    [dispatch],
+  );
+
   useEffect(() => {
-    if (debouncedText === latestTextRef.current) {
-      dispatch(searchChanged(debouncedText));
+    if (committedSearch !== lastSentRef.current) {
+      lastSentRef.current = committedSearch;
+      setText(committedSearch);
     }
-  }, [dispatch, debouncedText]);
+  }, [committedSearch]);
+
+  useEffect(() => {
+    if (debouncedText === latestTextRef.current) send(debouncedText);
+  }, [send, debouncedText]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    dispatch(searchChanged(text));
+    send(text);
   }
 
   function handleClear() {
     setText("");
-    dispatch(searchChanged(""));
+    send("");
     inputRef.current?.focus();
   }
 
