@@ -2,22 +2,39 @@
 import math
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from jobfeed.feed import load, search
 
+# Settings can come from a .env file in the project root (see .env.example).
+# Variables already set in the environment (for example in the Render
+# dashboard) take precedence over the file.
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
+
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "jobs.json"
+
+DEFAULT_CORS_ALLOW_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+
+
+def parse_cors_allow_origins(raw: str | None) -> list[str]:
+    """Turns CORS_ALLOW_ORIGINS into a list of origins.
+
+    Comma-separated, spaces and trailing slashes ignored (a browser's Origin
+    header never has one). Unset or blank falls back to the local frontend.
+    "*" allows any origin.
+    """
+    value = raw if raw and raw.strip() else DEFAULT_CORS_ALLOW_ORIGINS
+    return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+
 
 app = FastAPI(title="Job Feed API")
 
 # The frontend calls the API from the browser, so its origins must be allowed.
-# Set CORS_ALLOW_ORIGINS to a comma-separated list in each deployment.
-CORS_ALLOW_ORIGINS = [
-    o.strip()
-    for o in os.environ.get("CORS_ALLOW_ORIGINS", "http://localhost:3000").split(",")
-    if o.strip()
-]
+# Set CORS_ALLOW_ORIGINS to a comma-separated list in each deployment, e.g.
+# CORS_ALLOW_ORIGINS=http://localhost:3000,https://job-feed.vercel.app
+CORS_ALLOW_ORIGINS = parse_cors_allow_origins(os.environ.get("CORS_ALLOW_ORIGINS"))
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ALLOW_ORIGINS, allow_methods=["GET"])
 
 

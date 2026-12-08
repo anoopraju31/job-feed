@@ -6,6 +6,7 @@ import {
 
 import { env } from "@/config/env";
 import { buildJobsQuery } from "@/lib/buildJobsQuery";
+import { waitForMocking } from "@/mocks/mockingReady";
 
 import { jobsResponseSchema } from "./jobsResponseSchema";
 
@@ -18,12 +19,20 @@ export const REQUEST_TIMEOUT_MS = 10_000;
 export const getNextPageParam = (lastPage: JobsResponse): number | undefined =>
   lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined;
 
+const fetchJobs = fetchBaseQuery({
+  baseUrl: env.apiBaseUrl,
+  timeout: REQUEST_TIMEOUT_MS,
+});
+
+/** Waits for API mocking to be ready (development only; at once otherwise). */
+const baseQuery: typeof fetchJobs = async (args, api, extraOptions) => {
+  await waitForMocking();
+  return fetchJobs(args, api, extraOptions);
+};
+
 export const jobsApi = createApi({
   reducerPath: "jobsApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: env.apiBaseUrl,
-    timeout: REQUEST_TIMEOUT_MS,
-  }),
+  baseQuery,
   endpoints: (build) => ({
     getJobs: build.infiniteQuery<JobsResponse, JobsQueryArgs, number>({
       infiniteQueryOptions: {

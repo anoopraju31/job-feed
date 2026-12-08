@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -30,6 +31,7 @@
     "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@standard-schema/spec": "1.1.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "10.4.2",

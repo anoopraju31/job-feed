@@ -497,17 +497,17 @@ The card shows exactly the fields the API returns: `title`, `company`, `city`, `
 └───────────────────────────────────────┘
 ```
 
-| Part           | Field        | Spec                                                                                                                                                                                                                                                                           |
-| -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Container      | —            | `<article>`: `relative bg-card border border-border rounded-card shadow-card p-4 md:p-6`                                                                                                                                                                                       |
-| Avatar         | `company`    | `size-10 rounded-full`. Shows up to 2 initials of the company name (for example "OR") on `bg-primary-tint text-primary-tint-text text-small font-medium`. Decorative (`aria-hidden`)                                                                                           |
-| Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                     |
-| Title          | `title`      | `<h2>` (plain text, not a link): `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                             |
-| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                         |
-| Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                      |
-| Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                       |
-| Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute |
-| View job       | `url`        | A link styled as a secondary button (`buttonClasses("secondary")` from `components/ui/Button`), right of the posted date. Text "View job" followed by Lucide `ArrowUpRight` (`size-4`, decorative), which marks it as external. Hidden suffix ": {title} (opens in new tab)"   |
+| Part           | Field        | Spec                                                                                                                                                                                                                                                                                                    |
+| -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Container      | —            | `<article>`: `relative bg-card border border-border rounded-card shadow-card p-4 md:p-6`                                                                                                                                                                                                                |
+| Avatar         | `company`    | `size-10 rounded-full`. Shows up to 2 initials of the company name (for example "OR") on `bg-primary-tint text-primary-tint-text text-small font-medium`. Decorative (`aria-hidden`)                                                                                                                    |
+| Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                                              |
+| Title          | `title`      | `<h2>` (plain text, not a link): `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                                                      |
+| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                                                  |
+| Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                                               |
+| Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                                                |
+| Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute                          |
+| View job       | `url`        | A link styled as a secondary button (`buttonClasses("secondary")` from `components/ui/Button`), right of the posted date. Text "View job" followed by Lucide `ArrowUpRight` (`size-4`, decorative), which marks it as external. Accessible name "View job: {title} (opens in new tab)" via `aria-label` |
 
 Tags wrap with an 8px gap.
 
@@ -522,7 +522,7 @@ Tags wrap with an 8px gap.
 **Accessibility**
 
 - Cards are inside a `<ul role="list">` with one `<li>` each. The title is the article's heading.
-- The link carries a visually hidden suffix, ": {title} (opens in new tab)", so screen readers announce which job and that it opens a new tab.
+- The link's `aria-label` is "View job: {title} (opens in new tab)", so screen readers announce which job and that it opens a new tab. It starts with the visible text, so voice control still works. A visually hidden suffix isn't used here: the link is a flex box, and Chrome puts a space between its parts ("View job : …").
 - If `url` is missing, the card renders without a link or hover state.
 
 ### 5.6 SkeletonJobListingCard
@@ -595,7 +595,7 @@ Variants are defined once in `components/ui/Button` as a `variant → classes` m
 - **Contrast:** use only the token pairs in Section 3.2. Any new pair must be checked and added there.
 - **Live regions:** one polite `role="status"` region per feed, announcing result counts after a search ("248 jobs found"), loading, empty and error states.
 - **Headings:** one `<h1>` (the page title) and an `<h2>` per card.
-- **External links:** any link that opens a new tab gets the arrow icon and a visually hidden "(opens in new tab)".
+- **External links:** any link that opens a new tab gets the arrow icon and "(opens in new tab)" in its accessible name (visually hidden text, or `aria-label` on flex links).
 - **Reduced motion:** honoured for the sheet, fades and shimmer.
 - **Zoom:** layouts must work at 200% zoom and at a 320px viewport with no horizontal scroll.
 

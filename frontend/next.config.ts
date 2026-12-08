@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The end-to-end tests run their own `next dev` (with MSW) next to a normal
+  // one. Next.js locks the build directory, so they build into another one.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   experimental: {
     agentFeedback: true,
   },
