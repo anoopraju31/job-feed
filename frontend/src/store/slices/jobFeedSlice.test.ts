@@ -6,6 +6,7 @@ import reducer, {
   filtersApplied,
   filtersCleared,
   filterToggled,
+  fresherOnlyChanged,
   initialState,
   searchChanged,
   selectActiveFilterCount,
@@ -21,6 +22,7 @@ const withFilters = (
 ): JobFeedState => ({
   search,
   filters: { city, experience },
+  fresherOnly: true,
 });
 
 describe("jobFeed reducer", () => {
@@ -76,6 +78,25 @@ describe("jobFeed reducer", () => {
     ).toEqual(withFilters([], [], "pm"));
   });
 
+  it("starts with fresher only on, and fresherOnlyChanged switches it", () => {
+    expect(initialState.fresherOnly).toBe(true);
+    expect(reducer(initialState, fresherOnlyChanged(false)).fresherOnly).toBe(
+      false,
+    );
+  });
+
+  it("filtersCleared and feedReset turn fresher only back on", () => {
+    const off = { ...withFilters(["Pune"], []), fresherOnly: false };
+    expect(reducer(off, filtersCleared()).fresherOnly).toBe(true);
+    expect(reducer(off, feedReset()).fresherOnly).toBe(true);
+  });
+
+  it("selectJobsQueryArgs passes fresher only through, and it isn't counted as an active filter", () => {
+    const jobFeed = { ...withFilters([], []), fresherOnly: false };
+    expect(selectJobsQueryArgs({ jobFeed }).fresherOnly).toBe(false);
+    expect(selectActiveFilterCount({ jobFeed })).toBe(0);
+  });
+
   it("feedReset resets search and filters", () => {
     expect(
       reducer(withFilters(["Pune"], ["Fresher"], "pm"), feedReset()),
@@ -103,6 +124,7 @@ describe("jobFeed selectors", () => {
       q: "pm",
       city: ["Pune", "Remote"],
       experience: ["Fresher", "Internship"],
+      fresherOnly: true,
     });
   });
 

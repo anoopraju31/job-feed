@@ -4,11 +4,14 @@ import { CheckboxList } from "@/components/pages/HomePage/JobFeedHeader/JobFilte
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
+import { Switch } from "@/components/ui/Switch";
 import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   filtersApplied,
+  fresherOnlyChanged,
   selectFilters,
+  selectFresherOnly,
   type FilterKey,
   type JobFeedFilters,
 } from "@/store/slices/jobFeedSlice";
@@ -24,19 +27,23 @@ function toggle(values: string[], value: string): string[] {
 }
 
 /**
- * The mobile filter sheet (DESIGN.md Section 5.4). Choices are a draft that
- * starts from the applied filters; "Show jobs" applies it, closing discards
+ * The mobile filter sheet (DESIGN.md Section 5.4). Choices (including
+ * "Fresher only") are a draft that starts from the applied filters; "Show jobs" applies it, closing discards
  * it. Mounted only while open, so every opening starts a fresh draft.
  */
 export function FilterSheet({ onClose }: FilterSheetProps) {
   const dispatch = useAppDispatch();
   const applied = useAppSelector(selectFilters);
   const [draft, setDraft] = useState<JobFeedFilters>(applied);
+  const appliedFresherOnly = useAppSelector(selectFresherOnly);
+  const [draftFresherOnly, setDraftFresherOnly] = useState(appliedFresherOnly);
 
   const toggleDraft = (key: FilterKey, value: string) =>
     setDraft((current) => ({ ...current, [key]: toggle(current[key], value) }));
 
-  const hasDraft = draft.city.length + draft.experience.length > 0;
+  // "Clear all" returns to the default: no city or experience, fresher only.
+  const hasDraft =
+    draft.city.length + draft.experience.length > 0 || !draftFresherOnly;
 
   return (
     <Sheet
@@ -48,7 +55,10 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
           <Button
             variant="text"
             disabled={!hasDraft}
-            onClick={() => setDraft({ city: [], experience: [] })}
+            onClick={() => {
+              setDraft({ city: [], experience: [] });
+              setDraftFresherOnly(true);
+            }}
           >
             Clear all
           </Button>
@@ -56,6 +66,7 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
             className="flex-1"
             onClick={() => {
               dispatch(filtersApplied(draft));
+              dispatch(fresherOnlyChanged(draftFresherOnly));
               onClose();
             }}
           >
@@ -65,6 +76,13 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
       }
     >
       <div className="flex flex-col gap-6 pt-2">
+        <Switch
+          label="Fresher only"
+          description="0 to 1 year of experience, internships included"
+          checked={draftFresherOnly}
+          onCheckedChange={setDraftFresherOnly}
+          className="w-full justify-between"
+        />
         <CheckboxList
           legend="City"
           options={CITY_OPTIONS}

@@ -100,4 +100,16 @@ describe("buildJobsQuery", () => {
     expect(parsed.city).toEqual(["New Delhi"]);
     expect(parsed.experience).toEqual(["0 to 1 year"]);
   });
+
+  it("sends fresher_only=false only when fresher only is off", () => {
+    expect(buildJobsQuery(empty, 1, 20)).not.toContain("fresher_only");
+    expect(
+      buildJobsQuery({ ...empty, fresherOnly: true }, 1, 20),
+    ).not.toContain("fresher_only");
+    expect(
+      new URLSearchParams(
+        buildJobsQuery({ ...empty, fresherOnly: false }, 1, 20),
+      ).get("fresher_only"),
+    ).toBe("false");
+  });
 });

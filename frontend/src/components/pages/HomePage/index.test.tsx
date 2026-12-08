@@ -32,6 +32,7 @@ describe("HomePage: empty-state reset", () => {
     expect(store.getState().jobFeed).toEqual({
       search: "",
       filters: { city: [], experience: [] },
+      fresherOnly: true,
     });
     await waitFor(() => expect(noResults()).toBeNull());
     expect(
@@ -50,6 +51,7 @@ describe("HomePage: empty-state reset", () => {
         jobFeed: {
           search: "zzzz-no-such-job",
           filters: { city: ["Pune"], experience: ["Internship"] },
+          fresherOnly: true,
         },
       },
     });
@@ -73,6 +75,7 @@ describe("HomePage: empty-state reset", () => {
           search: "",
           // A combination with no jobs in the fixture.
           filters: { city: ["Remote"], experience: ["zzzz-level"] },
+          fresherOnly: true,
         },
       },
     });

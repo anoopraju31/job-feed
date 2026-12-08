@@ -30,5 +30,8 @@ export function buildJobsQuery(
   for (const level of normalizeValues(args.experience))
     params.append("experience", level);
 
+  // The backend defaults to fresher posts only; only turning that off is sent.
+  if (args.fresherOnly === false) params.set("fresher_only", "false");
+
   return params.toString();
 }

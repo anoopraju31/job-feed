@@ -45,7 +45,11 @@ describe("JobSearch", () => {
   it("starts from the committed search and keeps it on mount", async () => {
     const { store } = renderWithStore(<HomePage />, {
       preloadedState: {
-        jobFeed: { search: "analyst", filters: { city: [], experience: [] } },
+        jobFeed: {
+          search: "analyst",
+          filters: { city: [], experience: [] },
+          fresherOnly: true,
+        },
       },
     });
     expect(searchBox()).toHaveValue("analyst");

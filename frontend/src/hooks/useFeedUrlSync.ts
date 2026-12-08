@@ -11,6 +11,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   feedRestored,
   selectFilters,
+  selectFresherOnly,
   selectSearch,
 } from "@/store/slices/jobFeedSlice";
 
@@ -48,6 +49,7 @@ export function useFeedUrlSync(): boolean {
   const dispatch = useAppDispatch();
   const search = useAppSelector(selectSearch);
   const filters = useAppSelector(selectFilters);
+  const fresherOnly = useAppSelector(selectFresherOnly);
   const [ready, setReady] = useState(false);
 
   useIsomorphicLayoutEffect(() => {
@@ -65,11 +67,14 @@ export function useFeedUrlSync(): boolean {
   useEffect(() => {
     if (!ready) return;
     const { pathname, search: currentQuery, hash } = window.location;
-    const query = buildFeedQuery({ search, filters }, currentQuery);
+    const query = buildFeedQuery(
+      { search, filters, fresherOnly },
+      currentQuery,
+    );
     if (query !== currentQuery) {
       window.history.replaceState(null, "", `${pathname}${query}${hash}`);
     }
-  }, [ready, search, filters]);
+  }, [ready, search, filters, fresherOnly]);
 
   return ready;
 }

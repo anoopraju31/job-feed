@@ -1,17 +1,17 @@
 import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
 
-import type { JobFeedFilters } from "@/store/slices/jobFeedSlice";
+import type { JobFeedState } from "@/store/slices/jobFeedSlice";
 
 /** Search and filters as they appear in the page URL. */
-export interface FeedUrlState {
-  search: string;
-  filters: JobFeedFilters;
-}
+export type FeedUrlState = JobFeedState;
 
-// ?q=analyst&city=Pune&city=Mumbai&experience=Internship
+// ?q=analyst&city=Pune&city=Mumbai&experience=Internship&fresher_only=false
 const SEARCH_PARAM = "q";
 const CITY_PARAM = "city";
 const EXPERIENCE_PARAM = "experience";
+// Only written when off; missing means on (the default).
+const FRESHER_PARAM = "fresher_only";
+const FALSE_VALUES = new Set(["false", "0", "no", "off"]);
 
 /** Keeps known options only, in the URL's order, without duplicates. */
 function known(values: string[], options: readonly string[]): string[] {
@@ -33,14 +33,17 @@ export function parseFeedUrl(query: string): FeedUrlState {
       city: known(params.getAll(CITY_PARAM), CITY_OPTIONS),
       experience: known(params.getAll(EXPERIENCE_PARAM), EXPERIENCE_OPTIONS),
     },
+    fresherOnly: !FALSE_VALUES.has(
+      (params.get(FRESHER_PARAM) ?? "").trim().toLowerCase(),
+    ),
   };
 }
 
 /** Whether a query string has any search or filter params. */
 export function hasFeedParams(query: string): boolean {
   const params = new URLSearchParams(query);
-  return [SEARCH_PARAM, CITY_PARAM, EXPERIENCE_PARAM].some((key) =>
-    params.has(key),
+  return [SEARCH_PARAM, CITY_PARAM, EXPERIENCE_PARAM, FRESHER_PARAM].some(
+    (key) => params.has(key),
   );
 }
 
@@ -55,6 +58,7 @@ export function buildFeedQuery(state: FeedUrlState, currentQuery = ""): string {
   params.delete(SEARCH_PARAM);
   params.delete(CITY_PARAM);
   params.delete(EXPERIENCE_PARAM);
+  params.delete(FRESHER_PARAM);
 
   if (state.search) params.set(SEARCH_PARAM, state.search);
   for (const city of [...state.filters.city].sort()) {
@@ -63,6 +67,7 @@ export function buildFeedQuery(state: FeedUrlState, currentQuery = ""): string {
   for (const level of [...state.filters.experience].sort()) {
     params.append(EXPERIENCE_PARAM, level);
   }
+  if (!state.fresherOnly) params.set(FRESHER_PARAM, "false");
 
   const query = params.toString();
   return query ? `?${query}` : "";

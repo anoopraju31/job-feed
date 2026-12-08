@@ -194,7 +194,11 @@ describe("JobListingsWrapper", () => {
     server.use(createJobsHandler([]));
     const { user, store } = renderWithStore(<JobListingsWrapper />, {
       preloadedState: {
-        jobFeed: { search: "zzz", filters: { city: [], experience: [] } },
+        jobFeed: {
+          search: "zzz",
+          filters: { city: [], experience: [] },
+          fresherOnly: true,
+        },
       },
     });
 

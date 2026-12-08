@@ -4,12 +4,15 @@ import { AnimatePresence } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   filtersCleared,
+  fresherOnlyChanged,
   selectActiveFilterCount,
+  selectFresherOnly,
 } from "@/store/slices/jobFeedSlice";
 
 import { FilterPopover } from "./FilterPopover";
@@ -29,6 +32,7 @@ const DESKTOP_QUERY = "(min-width: 48rem)";
 export function JobFilter() {
   const dispatch = useAppDispatch();
   const activeCount = useAppSelector(selectActiveFilterCount);
+  const fresherOnly = useAppSelector(selectFresherOnly);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [isSheetOpen, setSheetOpen] = useState(false);
 
@@ -70,6 +74,12 @@ export function JobFilter() {
       </AnimatePresence>
 
       <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <Switch
+          label="Fresher only"
+          checked={fresherOnly}
+          onCheckedChange={(checked) => dispatch(fresherOnlyChanged(checked))}
+          className="mr-2"
+        />
         <FilterPopover filterKey="city" label="City" options={CITY_OPTIONS} />
         <FilterPopover
           filterKey="experience"

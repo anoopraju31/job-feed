@@ -106,12 +106,14 @@ describe("useGetJobsInfiniteQuery", () => {
       jobFeed: {
         search: "",
         filters: { city: ["Remote", "Pune"], experience: [] },
+        fresherOnly: true,
       },
     });
     const argsB = selectJobsQueryArgs({
       jobFeed: {
         search: "",
         filters: { city: ["Pune", "Remote"], experience: [] },
+        fresherOnly: true,
       },
     });
     const { store } = renderHookWithStore(() => useGetJobsInfiniteQuery(argsA));

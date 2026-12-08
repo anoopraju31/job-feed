@@ -54,7 +54,11 @@ describe("renderWithStore", () => {
   it("uses the preloaded state and returns the store", async () => {
     const { store, user } = renderWithStore(<SearchProbe />, {
       preloadedState: {
-        jobFeed: { search: "pm", filters: { city: [], experience: [] } },
+        jobFeed: {
+          search: "pm",
+          filters: { city: [], experience: [] },
+          fresherOnly: true,
+        },
       },
     });
     expect(screen.getByRole("button")).toHaveTextContent("search: pm");

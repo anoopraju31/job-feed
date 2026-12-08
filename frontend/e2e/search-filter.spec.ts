@@ -222,6 +222,15 @@ test.describe("filters", () => {
         page.getByRole("button", { name: "Filters, 1 active" }),
       ).toBeVisible();
     } else {
+      // The "Fresher only" switch comes first; Space toggles it.
+      await page.keyboard.press("Tab");
+      const fresherOnly = page.getByRole("switch", { name: "Fresher only" });
+      await expect(fresherOnly).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(fresherOnly).not.toBeChecked();
+      await page.keyboard.press("Space");
+      await expect(fresherOnly).toBeChecked();
+
       await page.keyboard.press("Tab");
       const city = page.getByRole("button", { name: "City", exact: true });
       await expect(city).toBeFocused();
@@ -290,5 +299,35 @@ test.describe("URL", () => {
         countMatching((j) => matchesText("analyst")(j) && j.city === "Pune"),
       ),
     );
+  });
+});
+
+test.describe("Fresher only", () => {
+  test("is on by default; switching it off shows every job and is kept in the URL", async ({
+    page,
+    isMobile,
+  }) => {
+    await openFeed(page);
+    await expect(headerCount(page)).toHaveText(formatCount(206));
+
+    if (isMobile) {
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filters" });
+      const toggle = sheet.getByRole("switch", { name: "Fresher only" });
+      await expect(toggle).toBeChecked();
+      await toggle.click();
+      await sheet.getByRole("button", { name: "Show jobs" }).click();
+    } else {
+      const toggle = page.getByRole("switch", { name: "Fresher only" });
+      await expect(toggle).toBeChecked();
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+    }
+
+    await expect(headerCount(page)).toHaveText(formatCount(300));
+    await expect(page).toHaveURL(/\?fresher_only=false$/);
+
+    await page.reload();
+    await expect(headerCount(page)).toHaveText(formatCount(300));
   });
 });

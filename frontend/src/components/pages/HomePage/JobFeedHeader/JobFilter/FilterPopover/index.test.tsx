@@ -87,7 +87,11 @@ describe("FilterPopover (desktop chips)", () => {
   it("unchecking a value removes it", async () => {
     const { user, store } = renderWithStore(<HomePage />, {
       preloadedState: {
-        jobFeed: { search: "", filters: { city: ["Pune"], experience: [] } },
+        jobFeed: {
+          search: "",
+          filters: { city: ["Pune"], experience: [] },
+          fresherOnly: true,
+        },
       },
     });
     await user.click(chip("City, 1 active"));
@@ -102,6 +106,7 @@ describe("FilterPopover (desktop chips)", () => {
         jobFeed: {
           search: "analyst",
           filters: { city: ["Pune"], experience: ["Internship"] },
+          fresherOnly: true,
         },
       },
     });
@@ -110,6 +115,7 @@ describe("FilterPopover (desktop chips)", () => {
     expect(store.getState().jobFeed).toEqual({
       search: "analyst",
       filters: { city: [], experience: [] },
+      fresherOnly: true,
     });
     expect(screen.queryByRole("button", { name: "Clear all" })).toBeNull();
   });
@@ -118,7 +124,11 @@ describe("FilterPopover (desktop chips)", () => {
     const screenWidth = mockScreenWidth(false);
     const { user, store } = renderWithStore(<HomePage />, {
       preloadedState: {
-        jobFeed: { search: "", filters: { city: ["Pune"], experience: [] } },
+        jobFeed: {
+          search: "",
+          filters: { city: ["Pune"], experience: [] },
+          fresherOnly: true,
+        },
       },
     });
 
