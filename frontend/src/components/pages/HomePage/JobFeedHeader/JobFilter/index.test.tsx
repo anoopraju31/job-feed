@@ -122,9 +122,11 @@ describe("JobFilter (mobile sheet)", () => {
       "true",
     );
 
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
-    expect(screen.getByRole("checkbox", { name: "Pune" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Clear all" })).toBeDisabled();
+    // Both layouts are in the DOM in tests (CSS hides one in a browser).
+    const inSheet = within(sheet() as HTMLElement);
+    await user.click(inSheet.getByRole("button", { name: "Clear all" }));
+    expect(inSheet.getByRole("checkbox", { name: "Pune" })).not.toBeChecked();
+    expect(inSheet.getByRole("button", { name: "Clear all" })).toBeDisabled();
     // Only the draft is cleared until Show jobs.
     expect(store.getState().jobFeed.filters.city).toEqual(["Pune"]);
 

@@ -299,7 +299,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 
 ### 6.3 How search and filters drive fetching
 
-1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches the input, so a late debounce can't undo a newer Enter or clear.
+1. The user types. `JobSearch` debounces for **300ms** and then dispatches `searchChanged`. Enter and the clear button dispatch straight away. A debounced value is only dispatched if it still matches what's in the input at that moment (a ref updated by the input's handlers, not the render's `text`), so a late debounce can't undo a newer Enter or clear. The input starts from the committed search, so mounting never overwrites it.
 2. `selectJobsQueryArgs` returns new args.
 3. `useGetJobsInfiniteQuery(args)` sees a new cache key and fetches page 1 for those args.
 4. Until page 1 arrives, the hook still returns the previous list in `data`, while `currentData` is `undefined`. The list is dimmed (`DESIGN.md` Section 5.7) instead of being replaced with skeletons.
@@ -465,7 +465,7 @@ Tests **never** call the real backend. MSW stands in for it, using the response 
 
 MSW handlers in `src/mocks/handlers.ts` implement paging, search and filters over the fixture data. They must follow the contract in Section 9.1. When the real contract is confirmed, the handlers are updated in the same commit as `buildJobsQuery`.
 
-Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.tsx`. `src/test/dialog.ts` adds `showModal()`, `close()` and Esc handling to jsdom's `<dialog>` (it has none); focus trapping and the backdrop are real-browser only and checked by hand. `mockIntersectionObserver()` in `src/test/intersectionObserver.ts` fakes `IntersectionObserver` (jsdom has none) for infinite-scroll tests; `setVisible(true)` moves the sentinel on screen.
+Test helper `renderWithStore(ui, { preloadedState })` lives in `src/test/utils.tsx`. `src/test/matchMedia.ts` gives jsdom a `window.matchMedia` where nothing matches (mobile width); tests that need desktop replace it with `vi.stubGlobal`. `src/test/dialog.ts` adds `showModal()`, `close()` and Esc handling to jsdom's `<dialog>` (it has none); focus trapping and the backdrop are real-browser only and checked by hand. `mockIntersectionObserver()` in `src/test/intersectionObserver.ts` fakes `IntersectionObserver` (jsdom has none) for infinite-scroll tests; `setVisible(true)` moves the sentinel on screen.
 
 ---
 

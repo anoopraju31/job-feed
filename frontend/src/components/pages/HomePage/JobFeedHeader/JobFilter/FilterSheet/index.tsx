@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { CheckboxList } from "@/components/pages/HomePage/JobFeedHeader/JobFilter/CheckboxList";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
@@ -11,8 +12,6 @@ import {
   type FilterKey,
   type JobFeedFilters,
 } from "@/store/slices/jobFeedSlice";
-
-import { CheckboxList } from "./CheckboxList";
 
 export interface FilterSheetProps {
   onClose: () => void;

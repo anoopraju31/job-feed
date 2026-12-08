@@ -42,6 +42,17 @@ describe("JobSearch", () => {
     expect(searchBox()).toHaveClass("text-input");
   });
 
+  it("starts from the committed search and keeps it on mount", async () => {
+    const { store } = renderWithStore(<HomePage />, {
+      preloadedState: {
+        jobFeed: { search: "analyst", filters: { city: [], experience: [] } },
+      },
+    });
+    expect(searchBox()).toHaveValue("analyst");
+    await wait(SEARCH_DEBOUNCE_MS + 50);
+    expect(store.getState().jobFeed.search).toBe("analyst");
+  });
+
   it("sends one request with the full text after typing stops", async () => {
     const texts = recordSearches();
     const { user, store } = renderWithStore(<HomePage />);

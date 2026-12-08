@@ -76,7 +76,7 @@ export function JobFeedHeader() {
           )}
         </div>
         {/* Controls row: search, then filters. */}
-        <div className="flex items-start gap-2 pb-3 md:gap-3 md:pb-4">
+        <div className="flex items-start gap-2 pb-3 md:items-center md:gap-3 md:pb-4">
           <div className="min-w-0 flex-1">
             <JobSearch />
           </div>

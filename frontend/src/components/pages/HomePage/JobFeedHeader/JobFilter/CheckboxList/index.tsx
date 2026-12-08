@@ -9,6 +9,8 @@ export interface CheckboxListProps {
   options: readonly string[];
   selected: readonly string[];
   onToggle: (value: string) => void;
+  /** Keeps the legend for screen readers only, when a visible label is already nearby. */
+  hideLegend?: boolean;
 }
 
 /** A multi-select list of 48px checkbox rows (DESIGN.md Section 5.4). */
@@ -17,6 +19,7 @@ export function CheckboxList({
   options,
   selected,
   onToggle,
+  hideLegend = false,
 }: CheckboxListProps) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -28,7 +31,13 @@ export function CheckboxList({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-small font-medium text-ink">{legend}</legend>
+      <legend
+        className={
+          hideLegend ? "sr-only" : "mb-2 text-small font-medium text-ink"
+        }
+      >
+        {legend}
+      </legend>
       {showSearch && (
         <div className="mb-2">
           <label htmlFor={searchId} className="sr-only">

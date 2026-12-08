@@ -458,7 +458,9 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 **≥ md: inline filter chips**
 
 - Each filter group is a chip that opens a popover (for example "City ▾" or "Experience ▾").
-- Changes apply immediately (with a debounce) because the results are visible behind the popover.
+- Changes apply immediately (no debounce: each tap is one request, and RTK Query caches every combination) because the results are visible behind the popover.
+- Each popover holds a checkbox list (the same one as the sheet's City group, legend visually hidden). An active chip uses the primary tint and shows its count, "City · 2"; its accessible name is "City, 2 active".
+- Which controls show is decided by CSS (`md:hidden` on the Filters button, `hidden md:flex` on the chips), so the first paint is right at every width. If the window grows past `md` while the sheet is open, the sheet closes (its draft is discarded; applied filters stay).
 - "Clear all" appears as a text button after the chips when any filter is active.
 
 **Filter controls**
