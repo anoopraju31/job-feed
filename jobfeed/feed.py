@@ -43,19 +43,37 @@ def dedupe(jobs):
 def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)]
 
-def search(jobs, city=None, role_contains=None, fresher_only=True):
-    """Filter, dedupe, normalize cities, and sort matching jobs newest first."""
-    target_city = normalize_city(city) if city and city.strip() else None
+def _as_list(value):
+    """Accept one value or a list of values; drop blanks."""
+    if value is None:
+        return []
+    values = [value] if isinstance(value, str) else list(value)
+    return [v for v in values if v and v.strip()]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True, experience=None, text=None):
+    """Filter, dedupe, normalize cities, and sort matching jobs newest first.
+
+    `city` and `experience` take one value or a list; a job matches if it
+    matches any of them. Experience values are compared case-insensitively.
+    `role_contains` matches the title only; `text` matches the title or company.
+    """
+    target_cities = {normalize_city(c) for c in _as_list(city)}
+    target_experience = {e.strip().lower() for e in _as_list(experience)}
     query = role_contains.strip().lower() if role_contains and role_contains.strip() else None
+    text_query = text.strip().lower() if text and text.strip() else None
 
     results = []
     for j in dedupe(jobs):
         if fresher_only and not is_fresher(j):
             continue
         norm_city = normalize_city(j.get("city", ""))
-        if target_city and norm_city != target_city:
+        if target_cities and norm_city not in target_cities:
+            continue
+        if target_experience and j.get("experience", "").strip().lower() not in target_experience:
             continue
         if query and query not in j.get("title", "").lower():
+            continue
+        if text_query and text_query not in j.get("title", "").lower() and text_query not in j.get("company", "").lower():
             continue
         results.append(dict(j, city=norm_city))
 
