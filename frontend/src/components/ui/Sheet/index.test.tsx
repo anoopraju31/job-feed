@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 
 import { describe, expect, it } from "vitest";
 
-import { renderUi, screen } from "@/test/utils";
+import { act, renderUi, screen } from "@/test/utils";
 
 import { Sheet } from ".";
 
@@ -23,6 +23,23 @@ function Harness() {
           <input type="checkbox" /> Pune
         </label>
       </Sheet>
+    </>
+  );
+}
+
+/** Mounts the sheet already open, as FilterSheet does. */
+function MountWhenOpenHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Filters
+      </button>
+      {open && (
+        <Sheet open onClose={() => setOpen(false)} title="Filters">
+          <p>Body</p>
+        </Sheet>
+      )}
     </>
   );
 }
@@ -90,5 +107,21 @@ describe("Sheet", () => {
     if (!dialog) throw new Error("no dialog");
     await user.click(dialog);
     expect(sheet()).toBeNull();
+  });
+
+  it("stays open under Strict Mode, whose double effects close and reopen it", async () => {
+    // Regression: in `next dev`, Strict Mode runs the open effect twice. The
+    // close() in between queues a "close" event that arrives after the
+    // dialog is open again; it must not close the sheet.
+    const { user } = renderUi(
+      <StrictMode>
+        <MountWhenOpenHarness />
+      </StrictMode>,
+    );
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(sheet()).not.toBeNull();
+    expect(sheet()).toHaveAttribute("open");
   });
 });
