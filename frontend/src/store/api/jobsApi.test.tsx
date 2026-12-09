@@ -16,7 +16,7 @@ import {
 
 import type { JobsQueryArgs, JobsResponse } from "@/types/job";
 
-const allJobs: JobsQueryArgs = { q: "", city: [], experience: [] };
+const allJobs: JobsQueryArgs = { q: "", city: [], experience: [], role: [] };
 
 /** Records every request URL MSW sees (handlers still answer them). */
 function recordRequests() {
@@ -74,6 +74,7 @@ describe("useGetJobsInfiniteQuery", () => {
       q: "manager",
       city: ["Pune", "Gurugram"],
       experience: ["Internship"],
+      role: [],
     };
     const { result } = renderHookWithStore(() => useGetJobsInfiniteQuery(args));
 
@@ -105,14 +106,14 @@ describe("useGetJobsInfiniteQuery", () => {
     const argsA = selectJobsQueryArgs({
       jobFeed: {
         search: "",
-        filters: { city: ["Remote", "Pune"], experience: [] },
+        filters: { city: ["Remote", "Pune"], experience: [], role: [] },
         fresherOnly: true,
       },
     });
     const argsB = selectJobsQueryArgs({
       jobFeed: {
         search: "",
-        filters: { city: ["Pune", "Remote"], experience: [] },
+        filters: { city: ["Pune", "Remote"], experience: [], role: [] },
         fresherOnly: true,
       },
     });

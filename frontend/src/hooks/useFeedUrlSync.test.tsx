@@ -96,7 +96,7 @@ describe("search and filters in the URL", () => {
     });
     expect(store.getState().jobFeed).toEqual({
       search: "design",
-      filters: { city: ["Remote"], experience: [] },
+      filters: { city: ["Remote"], experience: [], role: [] },
       fresherOnly: false,
     });
     await waitFor(() => expect(searchBox()).toHaveValue("design"));

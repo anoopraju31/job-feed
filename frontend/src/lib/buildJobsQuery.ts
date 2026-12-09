@@ -10,7 +10,7 @@ function normalizeValues(values: string[]): string[] {
 
 /**
  * Builds the query string for GET /jobs, without the leading "?".
- * Example: page=1&limit=20&text=product&city=Gurugram&city=Pune&experience=Internship
+ * Example: page=1&limit=20&text=product&city=Gurugram&city=Pune&experience=Internship&role=Data+Analyst
  */
 export function buildJobsQuery(
   args: JobsQueryArgs,
@@ -29,6 +29,7 @@ export function buildJobsQuery(
   for (const city of normalizeValues(args.city)) params.append("city", city);
   for (const level of normalizeValues(args.experience))
     params.append("experience", level);
+  for (const role of normalizeValues(args.role)) params.append("role", role);
 
   // The backend defaults to fresher posts only; only turning that off is sent.
   if (args.fresherOnly === false) params.set("fresher_only", "false");

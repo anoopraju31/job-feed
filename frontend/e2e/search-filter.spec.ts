@@ -118,13 +118,43 @@ test.describe("filters", () => {
     await dialog
       .getByRole("textbox", { name: "Add city" })
       .fill("Kochi, Chennai");
-    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add city" }).click();
     await expect(
       dialog.getByRole("list", { name: "Selected city" }).getByRole("checkbox"),
     ).toHaveCount(2);
     await dialog.getByRole("button", { name: "Show jobs" }).click();
     await expect(page).toHaveURL(/\?city=Chennai&city=Kochi$/);
     await expect(filtersButton(page, "Filters, 2 active")).toBeVisible();
+  });
+
+  test("roles filter by job title, can be custom, and show as bubbles", async ({
+    page,
+  }) => {
+    await openFeed(page);
+    await filtersButton(page).click();
+    const dialog = sheet(page);
+    await dialog
+      .getByRole("checkbox", { name: "Data Analyst", exact: true })
+      .check();
+    await dialog
+      .getByRole("textbox", { name: "Add role" })
+      .fill("Marketing Intern");
+    await dialog.getByRole("button", { name: "Add role" }).click();
+    await dialog.getByRole("button", { name: "Show jobs" }).click();
+
+    await expect(page).toHaveURL(
+      /\?role=Data\+Analyst&role=Marketing\+Intern$/,
+    );
+    await expect(filtersButton(page, "Filters, 2 active")).toBeVisible();
+    await expect(headerCount(page)).toHaveText(
+      formatCount(
+        countMatching((j) => /data analyst|marketing intern/i.test(j.title)),
+      ),
+    );
+    await page
+      .getByRole("button", { name: "Remove role filter: Data Analyst" })
+      .click();
+    await expect(page).toHaveURL(/\?role=Marketing\+Intern$/);
   });
 
   test("closing the sheet without Show jobs changes nothing", async ({
@@ -203,7 +233,7 @@ test.describe("filters", () => {
     await tabTo(pune, 15);
     await page.keyboard.press("Space");
     const show = dialog.getByRole("button", { name: "Show jobs" });
-    await tabTo(show, 30);
+    await tabTo(show, 60);
     await page.keyboard.press("Enter");
     await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
     await expect(headerCount(page)).not.toHaveText(

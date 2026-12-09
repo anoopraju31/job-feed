@@ -31,7 +31,7 @@ describe("HomePage: empty-state reset", () => {
     expect(searchBox()).toHaveValue("");
     expect(store.getState().jobFeed).toEqual({
       search: "",
-      filters: { city: [], experience: [] },
+      filters: { city: [], experience: [], role: [] },
       fresherOnly: false,
     });
     await waitFor(() => expect(noResults()).toBeNull());
@@ -50,7 +50,7 @@ describe("HomePage: empty-state reset", () => {
       preloadedState: {
         jobFeed: {
           search: "zzzz-no-such-job",
-          filters: { city: ["Pune"], experience: ["Internship"] },
+          filters: { city: ["Pune"], experience: ["Internship"], role: [] },
           fresherOnly: true,
         },
       },
@@ -64,6 +64,7 @@ describe("HomePage: empty-state reset", () => {
     expect(store.getState().jobFeed.filters).toEqual({
       city: [],
       experience: [],
+      role: [],
     });
     expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
   });
@@ -74,7 +75,7 @@ describe("HomePage: empty-state reset", () => {
         jobFeed: {
           search: "",
           // A combination with no jobs in the fixture.
-          filters: { city: ["Remote"], experience: ["zzzz-level"] },
+          filters: { city: ["Remote"], experience: ["zzzz-level"], role: [] },
           fresherOnly: true,
         },
       },

@@ -21,7 +21,7 @@ const withFilters = (
   search = "",
 ): JobFeedState => ({
   search,
-  filters: { city, experience },
+  filters: { city, experience, role: [] },
   fresherOnly: false,
 });
 
@@ -40,9 +40,17 @@ describe("jobFeed reducer", () => {
   it("filtersApplied replaces both groups, dropping blanks and duplicates", () => {
     const state = reducer(
       withFilters(["Pune"], ["Fresher"]),
-      filtersApplied({ city: ["Remote", " Remote ", ""], experience: [] }),
+      filtersApplied({
+        city: ["Remote", " Remote ", ""],
+        experience: [],
+        role: [],
+      }),
     );
-    expect(state.filters).toEqual({ city: ["Remote"], experience: [] });
+    expect(state.filters).toEqual({
+      city: ["Remote"],
+      experience: [],
+      role: [],
+    });
   });
 
   it("filterToggled adds a value, then removes it", () => {
@@ -66,6 +74,7 @@ describe("jobFeed reducer", () => {
     expect(state.filters).toEqual({
       city: ["Pune"],
       experience: ["Internship"],
+      role: [],
     });
     expect(reducer(state, filterToggled({ key: "city", value: "  " }))).toEqual(
       state,
@@ -127,6 +136,7 @@ describe("jobFeed selectors", () => {
       q: "pm",
       city: ["Pune", "Remote"],
       experience: ["Fresher", "Internship"],
+      role: [],
       fresherOnly: false,
     });
   });

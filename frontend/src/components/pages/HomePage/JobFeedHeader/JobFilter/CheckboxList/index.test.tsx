@@ -177,7 +177,7 @@ describe("CheckboxList", () => {
     it("lists added custom values as selected, and drops them when removed", async () => {
       const { user } = renderUi(<Harness />);
       await user.type(addBox(), "Kochi");
-      await user.click(screen.getByRole("button", { name: "Add" }));
+      await user.click(screen.getByRole("button", { name: "Add city" }));
 
       const selected = selectedList()!;
       await user.click(

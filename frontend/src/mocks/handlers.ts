@@ -98,13 +98,19 @@ export function queryJobs(jobs: Job[], url: URL): JobsResponse | null {
     );
   };
 
+  // A role matches titles that contain it (spaces collapsed), like the backend.
+  const squash = (v: string) => lower(v).split(/\s+/).join(" ");
+  const roles = url.searchParams.getAll("role").map(squash).filter(Boolean);
+
   const matches = jobs.filter(
     (job) =>
       (!text ||
         lower(job.title).includes(text) ||
         lower(job.company).includes(text)) &&
       (cities.size === 0 || cities.has(lower(job.city))) &&
-      (levelValues.length === 0 || matchesExperience(job.experience)),
+      (levelValues.length === 0 || matchesExperience(job.experience)) &&
+      (roles.length === 0 ||
+        roles.some((role) => squash(job.title).includes(role))),
   );
 
   const start = (page - 1) * limit;

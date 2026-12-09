@@ -10,13 +10,18 @@ const stopRecording: Array<() => void> = [];
 
 /** Records the filter params of every /jobs request. */
 function recordFilters() {
-  const requests: Array<{ city: string[]; experience: string[] }> = [];
+  const requests: Array<{
+    city: string[];
+    experience: string[];
+    role: string[];
+  }> = [];
   const listener = ({ request }: { request: Request }) => {
     const url = new URL(request.url);
     if (url.href.startsWith(JOBS_URL)) {
       requests.push({
         city: url.searchParams.getAll("city"),
         experience: url.searchParams.getAll("experience"),
+        role: url.searchParams.getAll("role"),
       });
     }
   };
@@ -64,6 +69,7 @@ describe("JobFilter (sheet)", () => {
     expect(store.getState().jobFeed.filters).toEqual({
       city: [],
       experience: [],
+      role: [],
     });
 
     // Reopening starts from the applied filters, not the discarded draft.
@@ -79,6 +85,7 @@ describe("JobFilter (sheet)", () => {
     await user.click(filtersButton());
     await user.click(screen.getByRole("checkbox", { name: "Pune" }));
     await user.click(screen.getByRole("checkbox", { name: "Gurugram" }));
+    await user.click(screen.getByRole("checkbox", { name: "Data Analyst" }));
     await user.click(screen.getByRole("button", { name: "0 - 1 years" }));
     await user.click(screen.getByRole("button", { name: "Show jobs" }));
 
@@ -86,11 +93,13 @@ describe("JobFilter (sheet)", () => {
     expect(store.getState().jobFeed.filters).toEqual({
       city: ["Pune", "Gurugram"],
       experience: ["0 - 1 years"],
+      role: ["Data Analyst"],
     });
     await waitFor(() =>
       expect(requests).toContainEqual({
         city: ["Gurugram", "Pune"],
         experience: ["0 - 1 years"],
+        role: ["Data Analyst"],
       }),
     );
   });
@@ -111,7 +120,7 @@ describe("JobFilter (sheet)", () => {
       preloadedState: {
         jobFeed: {
           search: "",
-          filters: { city: ["Pune"], experience: ["0 - 1 years"] },
+          filters: { city: ["Pune"], experience: ["0 - 1 years"], role: [] },
           fresherOnly: false,
         },
       },
@@ -134,6 +143,7 @@ describe("JobFilter (sheet)", () => {
     expect(store.getState().jobFeed.filters).toEqual({
       city: [],
       experience: [],
+      role: [],
     });
     expect(filtersButton("Filters")).toBeInTheDocument();
   });
@@ -150,7 +160,7 @@ describe("JobFilter (sheet)", () => {
 
     expect(store.getState().jobFeed).toEqual({
       search: "analyst",
-      filters: { city: ["Pune"], experience: [] },
+      filters: { city: ["Pune"], experience: [], role: [] },
       fresherOnly: false,
     });
   });
@@ -215,7 +225,7 @@ describe("Fresher only", () => {
       preloadedState: {
         jobFeed: {
           search: "",
-          filters: { city: [], experience: [] },
+          filters: { city: [], experience: [], role: [] },
           fresherOnly: true,
         },
       },

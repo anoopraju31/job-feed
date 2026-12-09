@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Sheet } from "@/components/ui/Sheet";
 import { Switch } from "@/components/ui/Switch";
-import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
+import {
+  CITY_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  ROLE_OPTIONS,
+} from "@/lib/filterOptions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   filtersApplied,
@@ -41,9 +45,10 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
   const toggleDraft = (key: FilterKey, value: string) =>
     setDraft((current) => ({ ...current, [key]: toggle(current[key], value) }));
 
-  // "Clear all" returns to the default: no city or experience, every post.
+  // "Clear all" returns to the default: no city, role or experience, every post.
   const hasDraft =
-    draft.city.length + draft.experience.length > 0 || draftFresherOnly;
+    draft.city.length + draft.role.length + draft.experience.length > 0 ||
+    draftFresherOnly;
 
   return (
     <Sheet
@@ -57,7 +62,7 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
             disabled={!hasDraft}
             className="enabled:hover:text-danger"
             onClick={() => {
-              setDraft({ city: [], experience: [] });
+              setDraft({ city: [], experience: [], role: [] });
               setDraftFresherOnly(false);
             }}
           >
@@ -90,6 +95,13 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
           allowCustom
           selected={draft.city}
           onToggle={(value) => toggleDraft("city", value)}
+        />
+        <CheckboxList
+          legend="Role"
+          options={ROLE_OPTIONS}
+          allowCustom
+          selected={draft.role}
+          onToggle={(value) => toggleDraft("role", value)}
         />
         <fieldset>
           <legend className="mb-3 text-small font-medium text-ink">

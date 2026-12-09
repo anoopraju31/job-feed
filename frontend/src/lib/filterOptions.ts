@@ -13,8 +13,25 @@ export const CITY_OPTIONS = [
   "Remote",
 ] as const;
 
-/** The longest custom city a user can add, to keep URLs and requests sane. */
+/** The longest custom city or role a user can add, to keep URLs and requests sane. */
 export const MAX_CUSTOM_LENGTH = 50;
+
+/**
+ * Popular roles. A role matches job titles that contain it, so "Software
+ * Engineer" covers "Software Engineer Intern" and "Senior Software Engineer".
+ * Taken from the backend's job titles; users can add their own.
+ */
+export const ROLE_OPTIONS = [
+  "Business Development",
+  "Backend Engineer",
+  "Data Analyst",
+  "Frontend Developer",
+  "Graphic Designer",
+  "Marketing",
+  "Product Manager",
+  "Sales Executive",
+  "Software Engineer",
+] as const;
 
 /**
  * Experience filter options, ordered from least to most experience. Each is a

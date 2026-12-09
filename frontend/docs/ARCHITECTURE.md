@@ -207,6 +207,7 @@ RootState = {
     filters: {
       city: string[];          // [] = all cities
       experience: string[];    // [] = all levels
+      role: string[];          // [] = all roles (matched against job titles)
     };
     fresherOnly: boolean;      // default false: every post
   };
@@ -229,7 +230,7 @@ RootState = {
 | Action               | Payload                            | Effect                                                     |
 | -------------------- | ---------------------------------- | ---------------------------------------------------------- |
 | `searchChanged`      | `string`                           | Sets `search` (trimmed)                                    |
-| `filtersApplied`     | `{ city, experience }`             | Replaces `filters` (from the mobile sheet)                 |
+| `filtersApplied`     | `{ city, experience, role }`       | Replaces `filters` (from the mobile sheet)                 |
 | `filterToggled`      | `{ key, value }`                   | Adds or removes one value (active filter bubbles)          |
 | `filtersCleared`     | —                                  | Resets `filters` and turns `fresherOnly` off               |
 | `fresherOnlyChanged` | `boolean`                          | Sets `fresherOnly` (the "Fresher only" switch)             |
@@ -279,6 +280,8 @@ export interface JobsQueryArgs {
   q: string;
   city: string[];
   experience: string[];
+  role: string[];
+  fresherOnly?: boolean;
 }
 ```
 
@@ -421,6 +424,7 @@ GET {API_BASE_URL}/jobs?page=1&limit=20&text=product&city=Gurugram&city=Pune&exp
 | `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)                                                                                                                                                 |
 | `text`         | string, optional             | Matches title **or** company, case-insensitive                                                                                                                                                               |
 | `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram)                                                                                                                                     |
+| `role`         | string, repeatable, optional | Matches jobs whose title contains any value (case-insensitive): "Software Engineer" matches "Senior Software Engineer"                                                                                       |
 | `experience`   | string, repeatable, optional | Matches any value. A year range ("0 - 1 years") or minimum ("10+ years") matches on the fewest years a post accepts (freshers and internships are 0); other values match the text exactly (case-insensitive) |
 | `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on                                                                                                                                     |
 

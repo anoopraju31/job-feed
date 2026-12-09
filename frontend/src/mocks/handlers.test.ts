@@ -81,6 +81,24 @@ describe("MSW queryJobs (mirrors the backend)", () => {
     expect(senior.jobs.every((j) => years(j) >= 5)).toBe(true);
   });
 
+  it("matches roles against titles that contain them, like the backend", () => {
+    const res = queryJobs(
+      allJobs,
+      new URL(`${JOBS_URL}?role=software+engineer&role=Data+Analyst&limit=100`),
+    )!;
+    const wanted = (title: string) =>
+      /software engineer|data analyst/i.test(title);
+    expect(res.total_jobs).toBe(allJobs.filter((j) => wanted(j.title)).length);
+    expect(res.jobs.every((j) => wanted(j.title))).toBe(true);
+    // "Software Engineer" covers both the intern and the senior titles.
+    expect(res.jobs.map((j) => j.title)).toEqual(
+      expect.arrayContaining([
+        "Software Engineer Intern",
+        "Senior Software Engineer",
+      ]),
+    );
+  });
+
   it("returns zero totals when nothing matches", () => {
     expect(query("text=zzz-no-match")).toMatchObject({
       jobs: [],

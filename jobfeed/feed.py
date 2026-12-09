@@ -88,13 +88,16 @@ def _as_list(value):
     values = [value] if isinstance(value, str) else list(value)
     return [v for v in values if v and v.strip()]
 
-def search(jobs, city=None, role_contains=None, fresher_only=True, experience=None, text=None):
+def search(jobs, city=None, role_contains=None, fresher_only=True, experience=None, text=None, role=None):
     """Filter, dedupe, normalize cities, and sort matching jobs newest first.
 
     `city` and `experience` take one value or a list; a job matches if it
     matches any of them. Experience values that are year ranges ('0 - 1 years',
     '10+ years') match on the fewest years a post accepts; other values are
     compared as text, case-insensitively (see `matches_experience`).
+    `role` takes one value or a list; a job matches if its title contains any
+    of them (case-insensitive, spaces collapsed), so "Software Engineer"
+    matches "Software Engineer Intern" and "Senior Software Engineer".
     `role_contains` matches the title only; `text` matches the title or company.
     """
     target_cities = {normalize_city(c) for c in _as_list(city)}
@@ -106,6 +109,7 @@ def search(jobs, city=None, role_contains=None, fresher_only=True, experience=No
     has_experience_filter = bool(target_ranges or target_experience)
     query = role_contains.strip().lower() if role_contains and role_contains.strip() else None
     text_query = text.strip().lower() if text and text.strip() else None
+    target_roles = {" ".join(r.lower().split()) for r in _as_list(role)}
 
     results = []
     for j in dedupe(jobs):
@@ -120,6 +124,10 @@ def search(jobs, city=None, role_contains=None, fresher_only=True, experience=No
             continue
         if query and query not in j.get("title", "").lower():
             continue
+        if target_roles:
+            title = " ".join(j.get("title", "").lower().split())
+            if not any(r in title for r in target_roles):
+                continue
         if text_query and text_query not in j.get("title", "").lower() and text_query not in j.get("company", "").lower():
             continue
         results.append(dict(j, city=norm_city))

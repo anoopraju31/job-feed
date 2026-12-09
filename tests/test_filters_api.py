@@ -131,3 +131,36 @@ def test_endpoint_text_matches_company_but_q_does_not():
     assert by_text["total_jobs"] > 0
     assert all("acme" in (j["title"] + j["company"]).lower() for j in by_text["jobs"])
     assert client.get("/jobs", params={"q": "acme"}).json()["total_jobs"] == 0
+
+
+ROLE_JOBS = [
+    {"id": "1", "title": "Software Engineer Intern", "company": "A", "city": "Pune", "experience": "Internship", "posted_on": "2026-11-05", "url": "https://x/r1"},
+    {"id": "2", "title": "Senior  Software Engineer", "company": "B", "city": "Pune", "experience": "5+ years", "posted_on": "2026-11-04", "url": "https://x/r2"},
+    {"id": "3", "title": "DATA ANALYST", "company": "C", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-03", "url": "https://x/r3"},
+    {"id": "4", "title": "Sales Executive", "company": "D", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-02", "url": "https://x/r4"},
+]
+
+
+def test_search_role_matches_titles_containing_it():
+    assert ids(search(ROLE_JOBS, role="software engineer", fresher_only=False)) == ["1", "2"]
+    assert ids(search(ROLE_JOBS, role="Data Analyst", fresher_only=False)) == ["3"]
+
+
+def test_search_role_accepts_a_list_and_ignores_blanks():
+    assert ids(search(ROLE_JOBS, role=["Data Analyst", "Sales Executive", " "], fresher_only=False)) == ["3", "4"]
+    assert ids(search(ROLE_JOBS, role=["", " "], fresher_only=False)) == ["1", "2", "3", "4"]
+
+
+def test_search_role_combines_with_other_filters():
+    assert ids(search(ROLE_JOBS, role="software engineer")) == ["1"]  # fresher only by default
+    assert ids(search(ROLE_JOBS, role="software engineer", experience="5+ years", fresher_only=False)) == ["2"]
+
+
+def test_endpoint_repeated_role_matches_any():
+    params = [("role", "Data Analyst"), ("role", "Sales Executive"), ("fresher_only", "false"), ("limit", 100)]
+    data = client.get("/jobs", params=params).json()
+    assert data["total_jobs"] > 0
+    assert all(
+        "data analyst" in j["title"].lower() or "sales executive" in j["title"].lower()
+        for j in data["jobs"]
+    )

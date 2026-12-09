@@ -56,7 +56,7 @@ describe("renderWithStore", () => {
       preloadedState: {
         jobFeed: {
           search: "pm",
-          filters: { city: [], experience: [] },
+          filters: { city: [], experience: [], role: [] },
           fresherOnly: true,
         },
       },

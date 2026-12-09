@@ -7,7 +7,7 @@ const [cityA = "", cityB = ""] = CITY_OPTIONS;
 const [levelA = ""] = EXPERIENCE_OPTIONS;
 const empty = {
   search: "",
-  filters: { city: [], experience: [] },
+  filters: { city: [], experience: [], role: [] },
   fresherOnly: false,
 };
 
@@ -16,7 +16,7 @@ describe("parseFeedUrl", () => {
     const query = `?q=+data+analyst+&city=${cityA}&city=${cityB}&experience=${levelA}`;
     expect(parseFeedUrl(query)).toEqual({
       search: "data analyst",
-      filters: { city: [cityA, cityB], experience: [levelA] },
+      filters: { city: [cityA, cityB], experience: [levelA], role: [] },
       fresherOnly: false,
     });
   });
@@ -37,6 +37,7 @@ describe("parseFeedUrl", () => {
     expect(parseFeedUrl(query).filters).toEqual({
       city: [cityA],
       experience: [],
+      role: [],
     });
   });
 
@@ -46,10 +47,25 @@ describe("parseFeedUrl", () => {
     expect(parseFeedUrl(query).filters.city).toEqual(["Kochi", cityA]);
   });
 
+  it("keeps roles as free text, like cities", () => {
+    const query = "?role=Data+Analyst&role=data+analyst&role=Chef&role=+";
+    expect(parseFeedUrl(query).filters.role).toEqual(["Data Analyst", "Chef"]);
+    expect(
+      buildFeedQuery({
+        ...empty,
+        filters: {
+          ...empty.filters,
+          role: ["Sales Executive", "Data Analyst"],
+        },
+      }),
+    ).toBe("?role=Data+Analyst&role=Sales+Executive");
+    expect(hasFeedParams("?role=Chef")).toBe(true);
+  });
+
   it("reads back what buildFeedQuery writes, including spaces", () => {
     const state = {
       search: "frontend & design",
-      filters: { city: [cityA], experience: [levelA] },
+      filters: { city: [cityA], experience: [levelA], role: [] },
       fresherOnly: false,
     };
     expect(parseFeedUrl(buildFeedQuery(state))).toEqual(state);
@@ -70,12 +86,12 @@ describe("buildFeedQuery", () => {
   it("sorts filters so the same choice gives the same URL", () => {
     const a = buildFeedQuery({
       search: "",
-      filters: { city: [cityB, cityA], experience: [] },
+      filters: { city: [cityB, cityA], experience: [], role: [] },
       fresherOnly: false,
     });
     const b = buildFeedQuery({
       search: "",
-      filters: { city: [cityA, cityB], experience: [] },
+      filters: { city: [cityA, cityB], experience: [], role: [] },
       fresherOnly: false,
     });
     expect(a).toBe(b);
@@ -86,7 +102,7 @@ describe("buildFeedQuery", () => {
       buildFeedQuery(
         {
           search: "pm",
-          filters: { city: [], experience: [] },
+          filters: { city: [], experience: [], role: [] },
           fresherOnly: false,
         },
         `?__fail=next&q=old&city=${cityA}`,

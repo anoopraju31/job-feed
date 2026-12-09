@@ -117,6 +117,7 @@ Example: `--color-card` → `bg-card`; `--radius-card` → `rounded-card`; `--te
 | `--color-gold-tint`         | `bg-gold-tint`           | `#F6EEDB` | `#2E2716` | Highlight badge background               |
 | `--color-gold-text`         | `text-gold-text`         | `#6E5214` | `#E8CF8F` | Highlight badge text                     |
 | `--color-danger`            | `text-danger`            | `#B42318` | `#F0716A` | Error text and icons                     |
+| `--color-danger-tint`       | `bg-danger-tint`         | `#FDECEA` | `#3A1A19` | Hover background for remove (×) controls |
 | `--color-focus` ✱           | `outline-focus`          | = primary | = primary | Focus ring                               |
 
 ✱ **Derived tokens.** These were not in the original palette. They were added to meet contrast requirements (see Section 3.2).
@@ -138,6 +139,7 @@ Measured against WCAG 2.2. AA requires 4.5:1 for body text and 3:1 for large tex
 | tag-text on tag                   | 7.2         | 9.1             | ✅                                                    |
 | gold-text on gold-tint            | 6.3         | 9.7             | ✅                                                    |
 | danger on card                    | 6.6         | 6.0             | ✅                                                    |
+| danger on danger-tint             | 5.7         | 5.4             | ✅                                                    |
 | border on card                    | 1.3         | —               | Decorative only, never the only boundary of a control |
 | border-strong on card             | 3.4         | 3.4             | ✅ Use for inputs and selects                         |
 
@@ -240,6 +242,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
   --gold-tint: #f6eedb;
   --gold-text: #6e5214;
   --danger: #b42318;
+  --danger-tint: #fdecea;
   --card-shadow: 0 1px 2px rgba(20, 22, 31, 0.04);
 
   --fs-page-title: 28px;
@@ -269,6 +272,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
     --gold-tint: #2e2716;
     --gold-text: #e8cf8f;
     --danger: #f0716a;
+    --danger-tint: #3a1a19;
     --card-shadow: none;
     color-scheme: dark;
   }
@@ -344,6 +348,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
   --color-gold-tint: var(--gold-tint);
   --color-gold-text: var(--gold-text);
   --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
   --color-focus: var(--primary);
 
   --shadow-card: var(--card-shadow);
@@ -454,8 +459,9 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
   - Sticky footer: "Clear all" (text button, red text on hover while enabled (`enabled:hover:text-danger`), clears the draft only and turns "Fresher only" off, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
 - Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
 - The trigger sits to the right of the search box in the controls row. Desktop uses the same trigger and sheet as mobile (the earlier ≥ md chips and popovers were dropped so both widths share one filter UI).
-- **Active filters row:** below the search and Filters row, every applied city and experience value is a bubble (`h-8 rounded-full bg-primary-tint text-primary-tint-text text-label`) with a × button ("Remove city filter: Pune") that turns a lighter red with a white cross on hover (`hover:bg-danger/75 hover:text-white`). Removing one applies at once and moves focus to the next bubble. The bubbles wrap onto more lines when they don't fit. Hidden when no filter is applied. "Fresher only", when on, is the first bubble.
+- **Active filters row:** below the search and Filters row, every applied city, role and experience value is a bubble (in that order) (`h-8 rounded-full bg-primary-tint text-primary-tint-text text-label`) with a × button ("Remove city filter: Pune") that turns a soft red with a red cross on hover (`hover:bg-danger-tint hover:text-danger`). Removing one applies at once and moves focus to the next bubble. The bubbles wrap onto more lines when they don't fit. Hidden when no filter is applied. "Fresher only", when on, is the first bubble.
 - **City group:** an add box fixed at the top ("Search or add a city"; narrows the list as you type, Enter or Add adds one or more comma-separated cities), then "Selected" (every chosen city, custom ones included), then "Popular" (the predefined cities not chosen). Checking a popular city moves it to Selected; unchecking returns it to its place in Popular. An unchecked custom city is removed.
+- **Role group:** the same component and behaviour as City, after it: "Search or add a role", Selected, then Popular roles (`ROLE_OPTIONS`). A role matches job titles that contain it. Each group's Add button is named for it ("Add city", "Add role").
 
 **Fresher only**
 

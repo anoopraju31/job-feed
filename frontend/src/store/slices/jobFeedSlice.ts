@@ -6,11 +6,12 @@ import {
 
 import type { JobsQueryArgs } from "@/types/job";
 
-export type FilterKey = "city" | "experience";
+export type FilterKey = "city" | "experience" | "role";
 
 export interface JobFeedFilters {
   city: string[]; // [] = all cities
   experience: string[]; // [] = all levels
+  role: string[]; // [] = all roles (matched against job titles)
 }
 
 export interface JobFeedState {
@@ -27,7 +28,7 @@ export interface JobFeedState {
 
 export const initialState: JobFeedState = {
   search: "",
-  filters: { city: [], experience: [] },
+  filters: { city: [], experience: [], role: [] },
   fresherOnly: false,
 };
 
@@ -48,6 +49,7 @@ export const jobFeedSlice = createSlice({
       state.filters = {
         city: cleanValues(action.payload.city),
         experience: cleanValues(action.payload.experience),
+        role: cleanValues(action.payload.role),
       };
     },
     /** Adds or removes one value (desktop popovers). */
@@ -66,7 +68,7 @@ export const jobFeedSlice = createSlice({
     fresherOnlyChanged(state, action: PayloadAction<boolean>) {
       state.fresherOnly = action.payload;
     },
-    /** Clears city and experience, and turns "Fresher only" off. */
+    /** Clears city, experience and role, and turns "Fresher only" off. */
     filtersCleared(state) {
       state.filters = initialState.filters;
       state.fresherOnly = initialState.fresherOnly;
@@ -81,6 +83,7 @@ export const jobFeedSlice = createSlice({
       state.filters = {
         city: cleanValues(action.payload.filters.city),
         experience: cleanValues(action.payload.filters.experience),
+        role: cleanValues(action.payload.filters.role),
       };
       state.fresherOnly = action.payload.fresherOnly;
     },
@@ -120,6 +123,7 @@ export const selectJobsQueryArgs = createSelector(
     q: search,
     city: [...filters.city].sort(),
     experience: [...filters.experience].sort(),
+    role: [...filters.role].sort(),
     fresherOnly,
   }),
 );
@@ -127,7 +131,10 @@ export const selectJobsQueryArgs = createSelector(
 export const selectActiveFilterCount = createSelector(
   [selectFilters, selectFresherOnly],
   (filters, fresherOnly) =>
-    filters.city.length + filters.experience.length + (fresherOnly ? 1 : 0),
+    filters.city.length +
+    filters.experience.length +
+    filters.role.length +
+    (fresherOnly ? 1 : 0),
 );
 
 /** True when a search or any filter is active (picks the empty-state variant). */

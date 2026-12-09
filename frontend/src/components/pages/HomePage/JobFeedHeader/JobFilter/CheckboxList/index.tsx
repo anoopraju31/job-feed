@@ -203,6 +203,8 @@ function CustomCheckboxList({
           variant="secondary"
           disabled={parseCustom(text).length === 0}
           onClick={add}
+          // "Add city", "Add role": the sheet has one per group.
+          aria-label={`Add ${name}`}
           className="h-11 shrink-0"
         >
           Add
