@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "@/mocks/fixtures/jobs.json";
+import fixture from "@/mocks/fixtures/jobs-all.json";
 import { renderWithStore, screen, waitFor } from "@/test/utils";
 
 import { HomePage } from ".";
@@ -32,7 +32,7 @@ describe("HomePage: empty-state reset", () => {
     expect(store.getState().jobFeed).toEqual({
       search: "",
       filters: { city: [], experience: [] },
-      fresherOnly: true,
+      fresherOnly: false,
     });
     await waitFor(() => expect(noResults()).toBeNull());
     expect(

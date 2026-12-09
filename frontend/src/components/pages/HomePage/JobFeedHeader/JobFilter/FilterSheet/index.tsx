@@ -41,9 +41,9 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
   const toggleDraft = (key: FilterKey, value: string) =>
     setDraft((current) => ({ ...current, [key]: toggle(current[key], value) }));
 
-  // "Clear all" returns to the default: no city or experience, fresher only.
+  // "Clear all" returns to the default: no city or experience, every post.
   const hasDraft =
-    draft.city.length + draft.experience.length > 0 || !draftFresherOnly;
+    draft.city.length + draft.experience.length > 0 || draftFresherOnly;
 
   return (
     <Sheet
@@ -57,7 +57,7 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
             disabled={!hasDraft}
             onClick={() => {
               setDraft({ city: [], experience: [] });
-              setDraftFresherOnly(true);
+              setDraftFresherOnly(false);
             }}
           >
             Clear all
@@ -86,6 +86,7 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
         <CheckboxList
           legend="City"
           options={CITY_OPTIONS}
+          allowCustom
           selected={draft.city}
           onToggle={(value) => toggleDraft("city", value)}
         />

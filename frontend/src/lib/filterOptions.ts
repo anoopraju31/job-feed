@@ -13,6 +13,9 @@ export const CITY_OPTIONS = [
   "Remote",
 ] as const;
 
+/** The longest custom city a user can add, to keep URLs and requests sane. */
+export const MAX_CUSTOM_LENGTH = 50;
+
 /**
  * Experience values exactly as the backend stores them, ordered from least to
  * most experience. ❓ Assumption: the backend has no experience filter yet,

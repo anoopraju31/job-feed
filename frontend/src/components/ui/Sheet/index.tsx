@@ -102,7 +102,9 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
           initial={{ y: "100%" }}
           animate={{ y: 0, transition: ENTER }}
           exit={{ y: "100%", transition: EXIT }}
-          className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-card bg-card text-ink shadow-sheet"
+          // From md: centred and no wider than max-w-3xl (768px), so it doesn't
+          // stretch across a wide screen.
+          className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-card bg-card text-ink shadow-sheet md:mx-auto md:max-w-3xl"
         >
           <div
             aria-hidden="true"

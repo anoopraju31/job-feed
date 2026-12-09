@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import fixture from "@/mocks/fixtures/jobs.json";
+import fixture from "@/mocks/fixtures/jobs-all.json";
 import { createJobsHandler, JOBS_URL } from "@/mocks/handlers";
 import { server } from "@/mocks/server";
 import { mockIntersectionObserver } from "@/test/intersectionObserver";

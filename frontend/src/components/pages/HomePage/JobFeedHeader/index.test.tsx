@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import fixture from "@/mocks/fixtures/jobs.json";
+import fixture from "@/mocks/fixtures/jobs-all.json";
 import { createJobsHandler, JOBS_URL } from "@/mocks/handlers";
 import { server } from "@/mocks/server";
 import { act, renderWithStore, screen, waitFor } from "@/test/utils";

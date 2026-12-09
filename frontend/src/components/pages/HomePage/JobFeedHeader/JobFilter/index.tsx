@@ -4,41 +4,18 @@ import { AnimatePresence } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Switch } from "@/components/ui/Switch";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import {
-  filtersCleared,
-  fresherOnlyChanged,
-  selectActiveFilterCount,
-  selectFresherOnly,
-} from "@/store/slices/jobFeedSlice";
+import { useAppSelector } from "@/store/hooks";
+import { selectActiveFilterCount } from "@/store/slices/jobFeedSlice";
 
-import { FilterPopover } from "./FilterPopover";
 import { FilterSheet } from "./FilterSheet";
 
-/** Matches Tailwind's `md` breakpoint. */
-const DESKTOP_QUERY = "(min-width: 48rem)";
-
 /**
- * The filter controls (DESIGN.md Section 5.4): a Filters button and sheet on
- * mobile, City and Experience popover chips from `md`.
- *
- * Which one shows is decided by CSS (`md:hidden` / `hidden md:flex`), so the
- * first paint is already right. Choosing in JavaScript would show the mobile
- * button on desktop until hydration, since the server can't know the width.
+ * The filter controls (DESIGN.md Section 5.4): a Filters button that opens
+ * the filter sheet, at every width.
  */
 export function JobFilter() {
-  const dispatch = useAppDispatch();
   const activeCount = useAppSelector(selectActiveFilterCount);
-  const fresherOnly = useAppSelector(selectFresherOnly);
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [isSheetOpen, setSheetOpen] = useState(false);
-
-  // The window grew past `md` with the sheet open: close it (its draft is
-  // discarded, as with any other close). Applied filters are kept.
-  if (isDesktop && isSheetOpen) setSheetOpen(false);
 
   return (
     <>
@@ -49,8 +26,8 @@ export function JobFilter() {
         }
         aria-haspopup="dialog"
         onClick={() => setSheetOpen(true)}
-        // Icon only: a 48px square, same height as the search box.
-        className="relative size-12 shrink-0 px-0 md:hidden"
+        // Icon only: a square the same height as the search box.
+        className="relative size-12 shrink-0 px-0 md:size-11"
       >
         <SlidersHorizontal
           aria-hidden="true"
@@ -72,31 +49,6 @@ export function JobFilter() {
       <AnimatePresence>
         {isSheetOpen && <FilterSheet onClose={() => setSheetOpen(false)} />}
       </AnimatePresence>
-
-      <div className="hidden shrink-0 items-center gap-2 md:flex">
-        <Switch
-          label="Fresher only"
-          checked={fresherOnly}
-          onCheckedChange={(checked) => dispatch(fresherOnlyChanged(checked))}
-          className="mr-2"
-        />
-        <FilterPopover filterKey="city" label="City" options={CITY_OPTIONS} />
-        <FilterPopover
-          filterKey="experience"
-          label="Experience"
-          options={EXPERIENCE_OPTIONS}
-          align="end"
-        />
-        {activeCount > 0 && (
-          <Button
-            variant="text"
-            onClick={() => dispatch(filtersCleared())}
-            className="px-2"
-          >
-            Clear all
-          </Button>
-        )}
-      </div>
     </>
   );
 }

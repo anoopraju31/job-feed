@@ -66,10 +66,10 @@ src/
 │   │       │   ├── index.tsx
 │   │       │   ├── JobSearch/
 │   │       │   │   └── index.tsx
+│   │       │   ├── ActiveFilters/          # applied filters as removable bubbles
 │   │       │   └── JobFilter/
 │   │       │       ├── index.tsx
-│   │       │       ├── FilterSheet/        # mobile bottom sheet
-│   │       │       └── FilterPopover/      # ≥ md inline chips
+│   │       │       └── FilterSheet/        # filter bottom sheet
 │   │       └── JobListingsWrapper/
 │   │           ├── index.tsx
 │   │           ├── FeedMessage/                # shared layout for empty and error states
@@ -208,7 +208,7 @@ RootState = {
       city: string[];          // [] = all cities
       experience: string[];    // [] = all levels
     };
-    fresherOnly: boolean;      // default true, like the backend
+    fresherOnly: boolean;      // default false: every post
   };
   jobsApi: { /* RTK Query cache, managed by RTK */ };
 }
@@ -230,8 +230,8 @@ RootState = {
 | -------------------- | ---------------------------------- | ---------------------------------------------------------- |
 | `searchChanged`      | `string`                           | Sets `search` (trimmed)                                    |
 | `filtersApplied`     | `{ city, experience }`             | Replaces `filters` (from the mobile sheet)                 |
-| `filterToggled`      | `{ key, value }`                   | Adds or removes one value (desktop popovers)               |
-| `filtersCleared`     | —                                  | Resets `filters` and turns `fresherOnly` back on           |
+| `filterToggled`      | `{ key, value }`                   | Adds or removes one value (active filter bubbles)          |
+| `filtersCleared`     | —                                  | Resets `filters` and turns `fresherOnly` off               |
 | `fresherOnlyChanged` | `boolean`                          | Sets `fresherOnly` (the "Fresher only" switch)             |
 | `feedReset`          | —                                  | Resets everything to the default (empty-state button)      |
 | `feedRestored`       | `{ search, filters, fresherOnly }` | Replaces all three, from the page URL (load, back/forward) |
@@ -247,7 +247,7 @@ The page URL mirrors the `jobFeed` slice, so a link can be shared and a reload k
 - **On change:** the committed search (debounced) and applied filters are written with `history.replaceState`, which Next.js integrates with its router. Replace, not push, so typing doesn't fill the history. Other query params (such as the mock API's `__fail`) are kept; empty values are left out and filters are sorted, so the default feed is `/` and the same filters always give the same URL.
 - **Back and forward:** `popstate` restores the state from the URL.
 - **Validation:** filter values not in `lib/filterOptions.ts` are dropped when reading the URL.
-- **Fresher only:** written as `fresher_only=false` only when off; anything else (or nothing) reads as on.
+- **Fresher only:** written as `fresher_only=true` only when on; anything else (or nothing) reads as off.
 
 ---
 
@@ -332,7 +332,7 @@ export const { useGetJobsInfiniteQuery } = jobsApi;
 - The search (`args.q`) is sent as `text`, only when it isn't empty after trimming.
 - `city` and `experience` are repeated for each value: `?city=Gurugram&city=Pune`.
 - Values are trimmed, de-duplicated and sorted, so the same filters always give the same URL.
-- `fresher_only=false` is sent only when "Fresher only" is off. Left out, the backend uses its default (`true`: posts accepting 0 or 1 years, internships included).
+- `fresher_only=false` is sent whenever "Fresher only" is off (the app's default). When it is on, the param is left out and the backend uses its own default (`true`: posts accepting 0 or 1 years, internships included).
 - **Cache key:** RTK Query builds the cache key from the args object, not the URL. So `selectJobsQueryArgs` sorts the arrays too; only then do the same filters chosen in a different order share one cache entry.
 
 ### 6.4 Combining pages
@@ -422,7 +422,7 @@ GET {API_BASE_URL}/jobs?page=1&limit=20&text=product&city=Gurugram&city=Pune&exp
 | `text`         | string, optional             | Matches title **or** company, case-insensitive                           |
 | `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram) |
 | `experience`   | string, repeatable, optional | Matches any of the values exactly (case-insensitive)                     |
-| `fresher_only` | bool, default `true`         | Not sent. Leaves only roles open to 0–1 years of experience              |
+| `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on |
 
 `q` also exists but matches titles only. It's kept unchanged for the backend's own tests, so the frontend uses `text`.
 

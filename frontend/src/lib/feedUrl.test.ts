@@ -8,7 +8,7 @@ const [levelA = ""] = EXPERIENCE_OPTIONS;
 const empty = {
   search: "",
   filters: { city: [], experience: [] },
-  fresherOnly: true,
+  fresherOnly: false,
 };
 
 describe("parseFeedUrl", () => {
@@ -17,34 +17,40 @@ describe("parseFeedUrl", () => {
     expect(parseFeedUrl(query)).toEqual({
       search: "data analyst",
       filters: { city: [cityA, cityB], experience: [levelA] },
-      fresherOnly: true,
+      fresherOnly: false,
     });
   });
 
-  it("reads fresher_only=false, and anything else as the default (on)", () => {
-    expect(parseFeedUrl("?fresher_only=false").fresherOnly).toBe(false);
-    expect(parseFeedUrl("?fresher_only=0").fresherOnly).toBe(false);
+  it("reads fresher_only=true, and anything else as the default (off)", () => {
     expect(parseFeedUrl("?fresher_only=true").fresherOnly).toBe(true);
-    expect(parseFeedUrl("?fresher_only=maybe").fresherOnly).toBe(true);
+    expect(parseFeedUrl("?fresher_only=1").fresherOnly).toBe(true);
+    expect(parseFeedUrl("?fresher_only=false").fresherOnly).toBe(false);
+    expect(parseFeedUrl("?fresher_only=maybe").fresherOnly).toBe(false);
   });
 
   it("gives the default feed for no query", () => {
     expect(parseFeedUrl("")).toEqual(empty);
   });
 
-  it("drops unknown filter values and duplicates", () => {
-    const query = `?city=Atlantis&city=${cityA}&city=${cityA}&experience=Wizard`;
+  it("drops unknown experience values and duplicates", () => {
+    const query = `?city=${cityA}&city=${cityA}&experience=Wizard`;
     expect(parseFeedUrl(query).filters).toEqual({
       city: [cityA],
       experience: [],
     });
   });
 
+  it("keeps custom cities, dropping blanks, case duplicates and very long ones", () => {
+    const long = "x".repeat(51);
+    const query = `?city=Kochi&city=kochi&city=+&city=${long}&city=${cityA}`;
+    expect(parseFeedUrl(query).filters.city).toEqual(["Kochi", cityA]);
+  });
+
   it("reads back what buildFeedQuery writes, including spaces", () => {
     const state = {
       search: "frontend & design",
       filters: { city: [cityA], experience: [levelA] },
-      fresherOnly: true,
+      fresherOnly: false,
     };
     expect(parseFeedUrl(buildFeedQuery(state))).toEqual(state);
   });
@@ -55,9 +61,9 @@ describe("buildFeedQuery", () => {
     expect(buildFeedQuery(empty)).toBe("");
   });
 
-  it("writes fresher_only=false only when it's off", () => {
-    expect(buildFeedQuery({ ...empty, fresherOnly: false })).toBe(
-      "?fresher_only=false",
+  it("writes fresher_only=true only when it's on", () => {
+    expect(buildFeedQuery({ ...empty, fresherOnly: true })).toBe(
+      "?fresher_only=true",
     );
   });
 
@@ -65,12 +71,12 @@ describe("buildFeedQuery", () => {
     const a = buildFeedQuery({
       search: "",
       filters: { city: [cityB, cityA], experience: [] },
-      fresherOnly: true,
+      fresherOnly: false,
     });
     const b = buildFeedQuery({
       search: "",
       filters: { city: [cityA, cityB], experience: [] },
-      fresherOnly: true,
+      fresherOnly: false,
     });
     expect(a).toBe(b);
   });
@@ -81,7 +87,7 @@ describe("buildFeedQuery", () => {
         {
           search: "pm",
           filters: { city: [], experience: [] },
-          fresherOnly: true,
+          fresherOnly: false,
         },
         `?__fail=next&q=old&city=${cityA}`,
       ),
@@ -95,6 +101,6 @@ describe("hasFeedParams", () => {
     expect(hasFeedParams("?__fail=1")).toBe(false);
     expect(hasFeedParams("?q=")).toBe(true);
     expect(hasFeedParams(`?city=${cityA}`)).toBe(true);
-    expect(hasFeedParams("?fresher_only=false")).toBe(true);
+    expect(hasFeedParams("?fresher_only=true")).toBe(true);
   });
 });

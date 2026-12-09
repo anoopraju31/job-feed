@@ -22,7 +22,7 @@ const withFilters = (
 ): JobFeedState => ({
   search,
   filters: { city, experience },
-  fresherOnly: true,
+  fresherOnly: false,
 });
 
 describe("jobFeed reducer", () => {
@@ -78,23 +78,26 @@ describe("jobFeed reducer", () => {
     ).toEqual(withFilters([], [], "pm"));
   });
 
-  it("starts with fresher only on, and fresherOnlyChanged switches it", () => {
-    expect(initialState.fresherOnly).toBe(true);
-    expect(reducer(initialState, fresherOnlyChanged(false)).fresherOnly).toBe(
-      false,
+  it("starts with fresher only off, and fresherOnlyChanged switches it", () => {
+    expect(initialState.fresherOnly).toBe(false);
+    expect(reducer(initialState, fresherOnlyChanged(true)).fresherOnly).toBe(
+      true,
     );
   });
 
-  it("filtersCleared and feedReset turn fresher only back on", () => {
-    const off = { ...withFilters(["Pune"], []), fresherOnly: false };
-    expect(reducer(off, filtersCleared()).fresherOnly).toBe(true);
-    expect(reducer(off, feedReset()).fresherOnly).toBe(true);
+  it("filtersCleared and feedReset turn fresher only off", () => {
+    const on = { ...withFilters(["Pune"], []), fresherOnly: true };
+    expect(reducer(on, filtersCleared()).fresherOnly).toBe(false);
+    expect(reducer(on, feedReset()).fresherOnly).toBe(false);
   });
 
-  it("selectJobsQueryArgs passes fresher only through, and it isn't counted as an active filter", () => {
-    const jobFeed = { ...withFilters([], []), fresherOnly: false };
-    expect(selectJobsQueryArgs({ jobFeed }).fresherOnly).toBe(false);
-    expect(selectActiveFilterCount({ jobFeed })).toBe(0);
+  it("selectJobsQueryArgs passes fresher only through, and it counts as an active filter when on", () => {
+    const jobFeed = { ...withFilters([], []), fresherOnly: true };
+    expect(selectJobsQueryArgs({ jobFeed }).fresherOnly).toBe(true);
+    expect(selectActiveFilterCount({ jobFeed })).toBe(1);
+    expect(
+      selectActiveFilterCount({ jobFeed: { ...jobFeed, fresherOnly: false } }),
+    ).toBe(0);
   });
 
   it("feedReset resets search and filters", () => {
@@ -124,7 +127,7 @@ describe("jobFeed selectors", () => {
       q: "pm",
       city: ["Pune", "Remote"],
       experience: ["Fresher", "Internship"],
-      fresherOnly: true,
+      fresherOnly: false,
     });
   });
 

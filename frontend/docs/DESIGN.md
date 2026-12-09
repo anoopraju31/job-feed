@@ -445,29 +445,22 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 
 ### 5.4 JobFilter
 
-**Mobile (base): trigger button plus bottom sheet**
+**Trigger button plus bottom sheet, at every width**
 
-- **Trigger:** an icon-only secondary button, 48px square (`size-12`, same height as the search box), with the filter icon. Its accessible name is "Filters" (visually hidden text), or "Filters, N active". When filters are active, a count badge (`rounded-full bg-primary text-on-primary text-label tabular-nums`) sits on its top-right corner.
-- **Sheet:** slides up from the bottom, `max-h-[85dvh]`, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
+- **Trigger:** an icon-only secondary button, square and the same height as the search box (`size-12 md:size-11`), with the filter icon. Its accessible name is "Filters" (visually hidden text), or "Filters, N active". When filters are active, a count badge (`rounded-full bg-primary text-on-primary text-label tabular-nums`) sits on its top-right corner.
+- **Sheet:** slides up from the bottom, `max-h-[85dvh]`, full width on mobile and centred at `max-w-3xl` (768px) from md, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
   - Body: the "Fresher only" switch (full width, with the description "0 to 1 year of experience, internships included"), then the filter groups, scrollable.
-  - Sticky footer: "Clear all" (text button, clears the draft only and turns "Fresher only" back on, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
+  - Sticky footer: "Clear all" (text button, clears the draft only and turns "Fresher only" off, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
 - Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
-- Until the ≥ md chips exist (P1-S21), the trigger and sheet are used at every width. The trigger sits to the right of the search box in the controls row.
-
-**≥ md: inline filter chips**
-
-- Each filter group is a chip that opens a popover (for example "City ▾" or "Experience ▾").
-- Changes apply immediately (no debounce: each tap is one request, and RTK Query caches every combination) because the results are visible behind the popover.
-- Each popover holds a checkbox list (the same one as the sheet's City group, legend visually hidden). An active chip uses the primary tint and shows its count, "City · 2"; its accessible name is "City, 2 active".
-- Which controls show is decided by CSS (`md:hidden` on the Filters button, `hidden md:flex` on the chips), so the first paint is right at every width. If the window grows past `md` while the sheet is open, the sheet closes (its draft is discarded; applied filters stay).
-- "Clear all" appears as a text button after the chips when any filter is active. It also turns "Fresher only" back on.
-- The "Fresher only" switch sits first in the row, before the chips, and applies at once.
+- The trigger sits to the right of the search box in the controls row. Desktop uses the same trigger and sheet as mobile (the earlier ≥ md chips and popovers were dropped so both widths share one filter UI).
+- **Active filters row:** below the search and Filters row, every applied city and experience value is a bubble (`h-8 rounded-full bg-primary-tint text-primary-tint-text text-label`) with a × button ("Remove city filter: Pune"). Removing one applies at once and moves focus to the next bubble. The bubbles wrap onto more lines when they don't fit. Hidden when no filter is applied. "Fresher only", when on, is the first bubble.
+- **City group:** an add box fixed at the top ("Search or add a city"; narrows the list as you type, Enter or Add adds one or more comma-separated cities), then "Selected" (every chosen city, custom ones included), then "Popular" (the predefined cities not chosen). Checking a popular city moves it to Selected; unchecking returns it to its place in Popular. An unchecked custom city is removed.
 
 **Fresher only**
 
-- A switch, on by default: the backend serves fresher posts (0 or 1 year, internships included) unless told otherwise. Off shows every post.
-- Not counted in "N active": it widens the feed rather than narrowing it. "Clear all" and the empty state's reset turn it back on.
+- A switch, off by default, so every post shows (the app always sends `fresher_only=false` then, since the backend's own default is fresher posts only). On shows fresher posts (0 or 1 year, internships included) and adds `?fresher_only=true` to the page URL.
+- When on, it counts as one in "N active" and shows as a removable "Fresher only" bubble. "Clear all" and the empty state's reset turn it off.
 - `components/ui/Switch`: a `role="switch"` button with `aria-checked`, named by its label (`aria-labelledby`) and described by its description. The whole row is the button, at least 44px tall (`min-h-11`). Track 40×24 (`h-6 w-10 rounded-full`): `bg-primary` on, `bg-border-strong` off; thumb `size-5 rounded-full bg-card shadow-card`, `translate-x-4.5` on, `translate-x-0.5` off, `motion-safe:transition-transform duration-150 ease-soft`. Label `text-label font-medium text-ink`, description `text-small text-muted`.
 
 **Filter controls**
