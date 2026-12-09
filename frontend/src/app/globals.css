@@ -166,4 +166,29 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-focus;
   }
+
+  /* Scrollbars (Section 3.8): a thin primary-tint thumb on a transparent track,
+     following dark mode. The standard properties cover Chrome, Edge and
+     Firefox; browsers without them get the ::-webkit-scrollbar rules. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary-tint) transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background: var(--primary-tint) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--primary);
+    }
+  }
 }

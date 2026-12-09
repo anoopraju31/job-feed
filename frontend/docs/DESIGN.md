@@ -374,6 +374,13 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
 
 > **Exact syntax is checked in the first build step.** Tailwind v4's `@theme` handling of `--*: initial` resets and `inline` tokens is version-sensitive; the setup step verifies every class in Section 3.1–3.6 generates and switches with dark mode.
 
+### 3.8 Scrollbars
+
+Every scrollbar (the page, the filter sheet, the city and role lists) is thin, with a rounded `--color-primary-tint` thumb on a transparent track, set once in `globals.css` (`@layer base`). It follows dark mode through the token. Where hover can be styled (WebKit), the thumb turns `--color-primary`.
+
+- `scrollbar-width: thin` and `scrollbar-color` cover Chrome, Edge and Firefox. Browsers without them (Safari) get `::-webkit-scrollbar` rules inside `@supports not (scrollbar-color: auto)`: a 10px bar whose thumb is inset 2px by a transparent border, so it reads as 6px. Chrome ignores `::-webkit-scrollbar` once `scrollbar-color` is set, so the two don't conflict.
+- The thumb is decorative (the bar is not the only way to scroll), so it doesn't need 3:1 contrast.
+
 ---
 
 ## 4. Theming (light / dark)
@@ -688,3 +695,4 @@ const variantClasses = {
 | 2026-12-07 | Phase 1 | Updated for Next.js (App Router): fonts load through `next/font/google`, dark mode works from `prefers-color-scheme` with no script, global CSS is imported in `app/layout.tsx`, external card links use a plain `<a>`                                                                                                                                                                    |
 | 2026-12-07 | Phase 1 | Switched styling from CSS Modules to **Tailwind CSS v4**. Tokens now defined with `@theme` in `globals.css`; default palette and type scale removed; `sm` breakpoint set to 480px; spacing uses Tailwind's default 4px scale; added `cn()` helper with `tailwind-merge` config; `--color-bg` renamed `--color-background`; next/font variables renamed `--font-fraunces` / `--font-geist` |
 | 2026-12-08 | Phase 1 | P1-S03: renamed the tag font-size token `--text-tag` → `--text-label` (it shared the `text-tag` class with `--color-tag`, so the class set only the color). Dropped `weight` from `fonts.ts` (`next/font` rejects `axes` with a weight list). Tailwind loads through `@tailwindcss/turbopack`, not PostCSS                                                                                |
+| 2026-12-09 | Phase 1 | Added custom scrollbars (Section 3.8): thin, primary-tint thumb, transparent track                                                                                                                                                                                                                                                                                                        |
