@@ -88,7 +88,7 @@ src/
 │       ├── Chip/
 │       ├── Switch/                        # on/off switch (Fresher only)
 │       ├── Tag/
-│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts keeps the page still, scrollbar kept
+│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts hides body overflow and scrollbar
 │       ├── Popover/
 │       ├── VisuallyHidden/
 │       └── LiveRegion/                     # polite role="status" announcer

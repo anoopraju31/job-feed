@@ -25,8 +25,8 @@ const EXIT: Transition = { duration: 0.16, ease: [0.4, 0, 1, 1] };
 /**
  * A bottom sheet (DESIGN.md Section 5.4) on the native `<dialog>`, opened with
  * `showModal()`: the browser traps focus and makes the page inert. The sheet
- * also stops the page behind it from scrolling while open, keeping the
- * page's scrollbar (see ./lockPageScroll.ts), and returns focus to whatever
+ * also stops the page behind it from scrolling while open, hiding the
+ * body's scrollbar (see ./lockPageScroll.ts), and returns focus to whatever
  * opened it.
  *
  * It slides up when mounted and slides down when removed, with Framer Motion.
@@ -38,7 +38,6 @@ const EXIT: Transition = { duration: 0.16, ease: [0.4, 0, 1, 1] };
  */
 export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -50,7 +49,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
         ? document.activeElement
         : null;
     dialog.showModal();
-    const unlockPageScroll = lockPageScroll(bodyRef.current);
+    const unlockPageScroll = lockPageScroll();
 
     return () => {
       dialog.close();
@@ -123,10 +122,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
               <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
             </button>
           </div>
-          <div
-            ref={bodyRef}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
-          >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
             {children}
           </div>
           {footer && (
