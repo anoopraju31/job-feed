@@ -151,13 +151,13 @@ describe("JobListings", () => {
       measureItemsAs(CARD_HEIGHT);
       renderUi(<JobListings jobs={manyJobs} footer={{ state: "idle" }} />);
 
-      const firstLink = screen.getByRole("link", { name: /Job 0 / });
-      act(() => firstLink.focus());
+      const firstButton = screen.getByRole("button", { name: /Job 0 / });
+      act(() => firstButton.focus());
       act(() => scrollWindowTo(50 * CARD_HEIGHT));
 
       expect(positions()).toContain(1);
       expect(positions()).toContain(51);
-      expect(firstLink).toHaveFocus();
+      expect(firstButton).toHaveFocus();
     });
   });
 });

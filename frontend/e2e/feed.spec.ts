@@ -26,15 +26,30 @@ test.describe("job feed", () => {
     expect(await loadedJobCount(page)).toBe(20);
   });
 
-  test("each card links to its job in a new tab", async ({ page }) => {
+  test("each card's View job button opens its job in a new tab", async ({
+    page,
+  }) => {
     await openFeed(page);
-    const link = page.getByRole("article").first().getByRole("link");
-    await expect(link).toHaveAccessibleName(
+    const button = page.getByRole("article").first().getByRole("button");
+    await expect(button).toHaveAccessibleName(
       /^View job: .+ \(opens in new tab\)$/,
     );
-    await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    await expect(link).toHaveAttribute("href", ALL_JOBS[0]?.url ?? "");
+    // Record window.open instead of opening an outside site.
+    await page.evaluate(() => {
+      const calls: unknown[][] = [];
+      (window as unknown as { __opened: unknown[][] }).__opened = calls;
+      window.open = (...args: unknown[]) => {
+        calls.push(args);
+        return null;
+      };
+    });
+    await button.click();
+    const opened = await page.evaluate(
+      () => (window as unknown as { __opened: unknown[][] }).__opened,
+    );
+    expect(opened).toEqual([
+      [ALL_JOBS[0]?.url ?? "", "_blank", "noopener,noreferrer"],
+    ]);
   });
 
   test("scrolling loads every page once, ends with the total, and keeps the DOM small", async ({

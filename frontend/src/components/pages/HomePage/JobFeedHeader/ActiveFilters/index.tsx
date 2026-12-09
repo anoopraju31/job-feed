@@ -89,7 +89,7 @@ export function ActiveFilters() {
               remove();
               focusIndexRef.current = index;
             }}
-            className="flex size-6 items-center justify-center rounded-full hover:bg-primary/10 motion-safe:transition-colors motion-safe:duration-150"
+            className="flex size-6 items-center justify-center rounded-full hover:bg-danger hover:text-card motion-safe:transition-colors motion-safe:duration-150"
           >
             <X aria-hidden="true" className="size-3.5" strokeWidth={2} />
           </button>

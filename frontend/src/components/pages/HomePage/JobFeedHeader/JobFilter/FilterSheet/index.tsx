@@ -55,6 +55,7 @@ export function FilterSheet({ onClose }: FilterSheetProps) {
           <Button
             variant="text"
             disabled={!hasDraft}
+            className="enabled:hover:text-danger"
             onClick={() => {
               setDraft({ city: [], experience: [] });
               setDraftFresherOnly(false);

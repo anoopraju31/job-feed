@@ -63,15 +63,23 @@ describe("JobListingCard", () => {
     expect(screen.getByRole("article")).toBeInTheDocument();
   });
 
-  it("has a View job link that opens the job in a new tab", () => {
-    renderUi(<JobListingCard job={job} />);
-    const link = screen.getByRole("link", {
+  it("has a View job button that opens the job in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { user } = renderUi(<JobListingCard job={job} />);
+    const button = screen.getByRole("button", {
       name: "View job: Associate Product Manager (opens in new tab)",
     });
-    expect(link).toHaveTextContent(/^View job/);
-    expect(link).toHaveAttribute("href", job.url);
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(button).toHaveTextContent(/^View job/);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(open).toHaveBeenCalledWith(job.url, "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
+  it("has no View job button for a url that isn't http(s)", () => {
+    renderUi(<JobListingCard job={{ ...job, url: "javascript:alert(1)" }} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("uses the neutral tone for full-time experience", () => {
@@ -86,9 +94,9 @@ describe("JobListingCard", () => {
     expect(tag).not.toHaveClass("bg-tag");
   });
 
-  it("renders without a link or hover state when url is missing", () => {
+  it("renders without a button or hover state when url is missing", () => {
     renderUi(<JobListingCard job={{ ...job, url: "" }} />);
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Associate Product Manager" }),
     ).toBeInTheDocument();

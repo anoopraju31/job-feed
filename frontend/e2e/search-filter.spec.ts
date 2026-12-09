@@ -1,6 +1,8 @@
 import {
   liveRegion,
+  ALL_JOBS,
   countMatching,
+  FRESHER_JOBS,
   expect,
   formatCount,
   headerCount,
@@ -18,27 +20,28 @@ const matchesText =
 const searchBox = (page: Page) =>
   page.getByRole("searchbox", { name: "Search jobs" });
 
-/** Applies filters the way the current screen size offers them. */
+const filtersButton = (page: Page, name: string | RegExp = /^Filters/) =>
+  page.getByRole("button", { name });
+const sheet = (page: Page) => page.getByRole("dialog", { name: "Filters" });
+
+/** Opens the filter sheet, picks cities (and Fresher only), shows jobs. */
 async function applyFilters(
   page: Page,
-  isMobile: boolean,
-  { city, experience }: { city: string; experience: string },
+  {
+    cities = [],
+    fresherOnly = false,
+  }: { cities?: string[]; fresherOnly?: boolean },
 ) {
-  if (isMobile) {
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Filters" });
-    await sheet.getByRole("checkbox", { name: city, exact: true }).check();
-    await sheet.getByRole("button", { name: experience, exact: true }).click();
-    await sheet.getByRole("button", { name: "Show jobs" }).click();
-    await expect(sheet).toBeHidden();
-  } else {
-    await page.getByRole("button", { name: "City", exact: true }).click();
-    await page.getByRole("checkbox", { name: city, exact: true }).check();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Experience", exact: true }).click();
-    await page.getByRole("checkbox", { name: experience, exact: true }).check();
-    await page.keyboard.press("Escape");
+  await filtersButton(page).click();
+  const dialog = sheet(page);
+  for (const city of cities) {
+    await dialog.getByRole("checkbox", { name: city, exact: true }).check();
   }
+  if (fresherOnly) {
+    await dialog.getByRole("switch", { name: "Fresher only" }).click();
+  }
+  await dialog.getByRole("button", { name: "Show jobs" }).click();
+  await expect(dialog).toBeHidden();
 }
 
 test.describe("search", () => {
@@ -82,82 +85,78 @@ test.describe("search", () => {
 });
 
 test.describe("filters", () => {
-  test("filters apply and show their count", async ({ page, isMobile }) => {
+  test("filters apply, show their count and appear as bubbles", async ({
+    page,
+  }) => {
     await openFeed(page);
-    await applyFilters(page, isMobile, {
-      city: "Pune",
-      experience: "Internship",
-    });
+    await applyFilters(page, { cities: ["Pune"], fresherOnly: true });
 
     await expect(headerCount(page)).toHaveText(
-      formatCount(
-        countMatching(
-          (j) => j.city === "Pune" && j.experience === "Internship",
-        ),
-      ),
+      formatCount(FRESHER_JOBS.filter((j) => j.city === "Pune").length),
     );
-    if (isMobile) {
-      await expect(
-        page.getByRole("button", { name: "Filters, 2 active" }),
-      ).toBeVisible();
-    } else {
-      await expect(
-        page.getByRole("button", { name: "City, 1 active" }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Experience, 1 active" }),
-      ).toBeVisible();
-    }
+    await expect(filtersButton(page, "Filters, 2 active")).toBeVisible();
+    const bubbles = page.getByRole("list", { name: "Active filters" });
+    await expect(bubbles.getByRole("listitem")).toHaveText([
+      "Fresher only",
+      "Pune",
+    ]);
+
+    // A bubble's cross removes that filter at once.
+    await page
+      .getByRole("button", { name: "Remove filter: Fresher only" })
+      .click();
+    await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
+    await expect(headerCount(page)).toHaveText(
+      formatCount(countMatching((j) => j.city === "Pune")),
+    );
   });
 
-  test("mobile: closing the sheet without Show jobs changes nothing", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "mobile sheet only");
+  test("a custom city can be added in the sheet", async ({ page }) => {
     await openFeed(page);
-    await page.getByRole("button", { name: "Filters" }).click();
-    const sheet = page.getByRole("dialog", { name: "Filters" });
-    await sheet.getByRole("checkbox", { name: "Pune", exact: true }).check();
-    await sheet.getByRole("button", { name: "Close" }).click();
-
-    await expect(sheet).toBeHidden();
-    await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
-    await expect(headerCount(page)).toHaveText(formatCount(206));
-  });
-
-  test("desktop: Clear all removes every filter", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "desktop chips only");
-    await openFeed(page);
-    await applyFilters(page, false, { city: "Mumbai", experience: "Fresher" });
-    await page.getByRole("button", { name: "Clear all" }).click();
+    await filtersButton(page).click();
+    const dialog = sheet(page);
+    await dialog
+      .getByRole("textbox", { name: "Add city" })
+      .fill("Kochi, Chennai");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "City", exact: true }),
-    ).toBeVisible();
-    await expect(headerCount(page)).toHaveText(formatCount(206));
+      dialog.getByRole("list", { name: "Selected city" }).getByRole("checkbox"),
+    ).toHaveCount(2);
+    await dialog.getByRole("button", { name: "Show jobs" }).click();
+    await expect(page).toHaveURL(/\?city=Chennai&city=Kochi$/);
+    await expect(filtersButton(page, "Filters, 2 active")).toBeVisible();
   });
 
-  test("search and filters work together", async ({ page, isMobile }) => {
+  test("closing the sheet without Show jobs changes nothing", async ({
+    page,
+  }) => {
+    await openFeed(page);
+    await filtersButton(page).click();
+    await sheet(page)
+      .getByRole("checkbox", { name: "Pune", exact: true })
+      .check();
+    await sheet(page).getByRole("button", { name: "Close" }).click();
+
+    await expect(sheet(page)).toBeHidden();
+    await expect(filtersButton(page, "Filters")).toBeVisible();
+    await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
+  });
+
+  test("Clear all in the sheet removes every filter", async ({ page }) => {
+    await openFeed(page);
+    await applyFilters(page, { cities: ["Mumbai"], fresherOnly: true });
+    await filtersButton(page).click();
+    await sheet(page).getByRole("button", { name: "Clear all" }).click();
+    await sheet(page).getByRole("button", { name: "Show jobs" }).click();
+    await expect(filtersButton(page, "Filters")).toBeVisible();
+    await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
+  });
+
+  test("search and filters work together", async ({ page }) => {
     await openFeed(page);
     await searchBox(page).fill("product");
     await searchBox(page).press("Enter");
-    if (isMobile) {
-      await page.getByRole("button", { name: /^Filters/ }).click();
-      const sheet = page.getByRole("dialog", { name: "Filters" });
-      await sheet
-        .getByRole("checkbox", { name: "Bengaluru", exact: true })
-        .check();
-      await sheet.getByRole("button", { name: "Show jobs" }).click();
-    } else {
-      await page.getByRole("button", { name: "City", exact: true }).click();
-      await page
-        .getByRole("checkbox", { name: "Bengaluru", exact: true })
-        .check();
-      await page.keyboard.press("Escape");
-    }
+    await applyFilters(page, { cities: ["Bengaluru"] });
     await expect(headerCount(page)).toHaveText(
       formatCount(
         countMatching(
@@ -167,113 +166,60 @@ test.describe("filters", () => {
     );
   });
 
-  test("keyboard only: filter with Tab, Space and Enter", async ({
-    page,
-    isMobile,
-  }) => {
+  test("keyboard only: filter with Tab, Space and Enter", async ({ page }) => {
     await openFeed(page);
     await searchBox(page).focus();
 
-    if (isMobile) {
-      await page.keyboard.press("Tab");
-      await expect(page.getByRole("button", { name: "Filters" })).toBeFocused();
-      await page.keyboard.press("Enter");
-      const sheet = page.getByRole("dialog", { name: "Filters" });
-      await expect(sheet).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(filtersButton(page, "Filters")).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = sheet(page);
+    await expect(dialog).toBeVisible();
 
-      const pune = sheet.getByRole("checkbox", { name: "Pune", exact: true });
+    const pune = dialog.getByRole("checkbox", { name: "Pune", exact: true });
+    const tabTo = async (target: typeof pune, max: number) => {
       for (
         let i = 0;
-        i < 12 && !(await pune.evaluate((el) => el === document.activeElement));
+        i < max &&
+        !(await target.evaluate((el) => el === document.activeElement));
         i++
       ) {
         await page.keyboard.press("Tab");
       }
-      await expect(pune).toBeFocused();
-      await page.keyboard.press("Space");
-      await expect(pune).toBeChecked();
+    };
+    await tabTo(pune, 15);
+    await expect(pune).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(pune).toBeChecked();
 
-      // Esc discards the draft and returns focus to the trigger.
-      await page.keyboard.press("Escape");
-      await expect(sheet).toBeHidden();
-      await expect(page.getByRole("button", { name: "Filters" })).toBeFocused();
+    // Esc discards the draft and returns focus to the trigger.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(filtersButton(page, "Filters")).toBeFocused();
 
-      // Again, this time applying with Show jobs.
-      await page.keyboard.press("Enter");
-      await expect(sheet).toBeVisible();
-      for (
-        let i = 0;
-        i < 12 && !(await pune.evaluate((el) => el === document.activeElement));
-        i++
-      ) {
-        await page.keyboard.press("Tab");
-      }
-      await page.keyboard.press("Space");
-      const show = sheet.getByRole("button", { name: "Show jobs" });
-      for (
-        let i = 0;
-        i < 30 && !(await show.evaluate((el) => el === document.activeElement));
-        i++
-      ) {
-        await page.keyboard.press("Tab");
-      }
-      await page.keyboard.press("Enter");
-      await expect(
-        page.getByRole("button", { name: "Filters, 1 active" }),
-      ).toBeVisible();
-    } else {
-      // The "Fresher only" switch comes first; Space toggles it.
-      await page.keyboard.press("Tab");
-      const fresherOnly = page.getByRole("switch", { name: "Fresher only" });
-      await expect(fresherOnly).toBeFocused();
-      await page.keyboard.press("Space");
-      await expect(fresherOnly).not.toBeChecked();
-      await page.keyboard.press("Space");
-      await expect(fresherOnly).toBeChecked();
-
-      await page.keyboard.press("Tab");
-      const city = page.getByRole("button", { name: "City", exact: true });
-      await expect(city).toBeFocused();
-      await page.keyboard.press("Enter");
-      await expect(city).toHaveAttribute("aria-expanded", "true");
-
-      await page.keyboard.press("Tab");
-      const firstCity = page.getByRole("checkbox").first();
-      await expect(firstCity).toBeFocused();
-      await page.keyboard.press("Space");
-      await expect(firstCity).toBeChecked();
-
-      await page.keyboard.press("Escape");
-      const active = page.getByRole("button", { name: "City, 1 active" });
-      await expect(active).toBeFocused();
-      await expect(active).toHaveAttribute("aria-expanded", "false");
-    }
-    await expect(headerCount(page)).not.toHaveText(formatCount(206));
+    // Again, this time applying with Show jobs.
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await tabTo(pune, 15);
+    await page.keyboard.press("Space");
+    const show = dialog.getByRole("button", { name: "Show jobs" });
+    await tabTo(show, 30);
+    await page.keyboard.press("Enter");
+    await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
+    await expect(headerCount(page)).not.toHaveText(
+      formatCount(ALL_JOBS.length),
+    );
   });
 });
 
 test.describe("URL", () => {
   test("search and filters are kept in the URL and survive a reload", async ({
     page,
-    isMobile,
   }) => {
     await openFeed(page);
     await searchBox(page).fill("product");
     await searchBox(page).press("Enter");
-    if (isMobile) {
-      await page.getByRole("button", { name: /^Filters/ }).click();
-      const sheet = page.getByRole("dialog", { name: "Filters" });
-      await sheet
-        .getByRole("checkbox", { name: "Bengaluru", exact: true })
-        .check();
-      await sheet.getByRole("button", { name: "Show jobs" }).click();
-    } else {
-      await page.getByRole("button", { name: "City", exact: true }).click();
-      await page
-        .getByRole("checkbox", { name: "Bengaluru", exact: true })
-        .check();
-      await page.keyboard.press("Escape");
-    }
+    await applyFilters(page, { cities: ["Bengaluru"] });
     await expect(page).toHaveURL(/\?q=product&city=Bengaluru$/);
 
     const expected = formatCount(
@@ -284,11 +230,7 @@ test.describe("URL", () => {
     await page.reload();
     await expect(searchBox(page)).toHaveValue("product");
     await expect(headerCount(page)).toHaveText(expected);
-    await expect(
-      page.getByRole("button", {
-        name: isMobile ? "Filters, 1 active" : "City, 1 active",
-      }),
-    ).toBeVisible();
+    await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
   });
 
   test("a shared link opens with its search and filters", async ({ page }) => {
@@ -303,31 +245,26 @@ test.describe("URL", () => {
 });
 
 test.describe("Fresher only", () => {
-  test("is on by default; switching it off shows every job and is kept in the URL", async ({
+  test("is off by default; switching it on shows fresher jobs and is kept in the URL", async ({
     page,
-    isMobile,
   }) => {
     await openFeed(page);
-    await expect(headerCount(page)).toHaveText(formatCount(206));
+    await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
 
-    if (isMobile) {
-      await page.getByRole("button", { name: /^Filters/ }).click();
-      const sheet = page.getByRole("dialog", { name: "Filters" });
-      const toggle = sheet.getByRole("switch", { name: "Fresher only" });
-      await expect(toggle).toBeChecked();
-      await toggle.click();
-      await sheet.getByRole("button", { name: "Show jobs" }).click();
-    } else {
-      const toggle = page.getByRole("switch", { name: "Fresher only" });
-      await expect(toggle).toBeChecked();
-      await toggle.click();
-      await expect(toggle).not.toBeChecked();
-    }
+    await filtersButton(page).click();
+    const toggle = sheet(page).getByRole("switch", { name: "Fresher only" });
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    await sheet(page).getByRole("button", { name: "Show jobs" }).click();
 
-    await expect(headerCount(page)).toHaveText(formatCount(300));
-    await expect(page).toHaveURL(/\?fresher_only=false$/);
+    await expect(headerCount(page)).toHaveText(
+      formatCount(FRESHER_JOBS.length),
+    );
+    await expect(page).toHaveURL(/\?fresher_only=true$/);
 
     await page.reload();
-    await expect(headerCount(page)).toHaveText(formatCount(300));
+    await expect(headerCount(page)).toHaveText(
+      formatCount(FRESHER_JOBS.length),
+    );
   });
 });
