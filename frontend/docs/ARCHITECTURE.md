@@ -88,7 +88,7 @@ src/
 │       ├── Chip/
 │       ├── Switch/                        # on/off switch (Fresher only)
 │       ├── Tag/
-│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts keeps the page still, scrollbar kept
+│       ├── Sheet/                        # bottom sheet; lockPageScroll.ts hides body overflow and scrollbar
 │       ├── Popover/
 │       ├── VisuallyHidden/
 │       └── LiveRegion/                     # polite role="status" announcer
@@ -207,6 +207,7 @@ RootState = {
     filters: {
       city: string[];          // [] = all cities
       experience: string[];    // [] = all levels
+      role: string[];          // [] = all roles (matched against job titles)
     };
     fresherOnly: boolean;      // default false: every post
   };
@@ -229,7 +230,7 @@ RootState = {
 | Action               | Payload                            | Effect                                                     |
 | -------------------- | ---------------------------------- | ---------------------------------------------------------- |
 | `searchChanged`      | `string`                           | Sets `search` (trimmed)                                    |
-| `filtersApplied`     | `{ city, experience }`             | Replaces `filters` (from the mobile sheet)                 |
+| `filtersApplied`     | `{ city, experience, role }`       | Replaces `filters` (from the mobile sheet)                 |
 | `filterToggled`      | `{ key, value }`                   | Adds or removes one value (active filter bubbles)          |
 | `filtersCleared`     | —                                  | Resets `filters` and turns `fresherOnly` off               |
 | `fresherOnlyChanged` | `boolean`                          | Sets `fresherOnly` (the "Fresher only" switch)             |
@@ -242,11 +243,12 @@ Selectors: `selectJobsQueryArgs` (memoized with `createSelector`, so the query h
 
 The page URL mirrors the `jobFeed` slice, so a link can be shared and a reload keeps the search and filters: `/?q=analyst&city=Pune&city=Remote&experience=Internship`. Redux stays the source of truth. `useFeedUrlSync` (called by `HomePage`) does the syncing; `lib/feedUrl.ts` reads and writes the query string.
 
-- **On load:** a layout effect reads `window.location.search` and dispatches `feedRestored`, before the first paint. Not during render: the page is prerendered without the URL (reading it in render needs `useSearchParams` and a Suspense fallback in the static shell), and the first render in the browser must match the server's. A URL with no search or filter params leaves the store as it is.
+- **On load:** a layout effect reads `window.location.search` and dispatches `feedRestored`, before the first paint. Each filter the URL doesn't mention (city, experience, role, fresher_only) is taken from the saved filters (see below), so the URL wins filter by filter; search comes from the URL only. Not during render: the page is prerendered without the URL (reading it in render needs `useSearchParams` and a Suspense fallback in the static shell), and the first render in the browser must match the server's. A URL with no search or filter params leaves the store as it is.
 - **No wasted request:** the header and the list call the jobs query with `skip: !useFeedReady()`. `HomePage` provides `FeedReadyContext`, false until the URL has been read, so the first request already has the URL's search and filters. Components rendered on their own (tests) get the default, true.
 - **On change:** the committed search (debounced) and applied filters are written with `history.replaceState`, which Next.js integrates with its router. Replace, not push, so typing doesn't fill the history. Other query params (such as the mock API's `__fail`) are kept; empty values are left out and filters are sorted, so the default feed is `/` and the same filters always give the same URL.
-- **Back and forward:** `popstate` restores the state from the URL.
-- **Validation:** filter values not in `lib/filterOptions.ts` are dropped when reading the URL.
+- **Back and forward:** `popstate` restores the state from the URL alone (saved filters are not merged in), so going back to a page without filters shows it without them.
+- **Saved filters:** `lib/feedStorage.ts` keeps the applied filters in `localStorage` under `jobFeed.filters`, as a query string (`city=Pune&role=Data+Analyst&fresher_only=true`), so they come back on a visit to `/`. Written on every change together with the URL; removed at the default filters. Read back through `parseFeedUrl`, so it is validated like a URL. Blocked or full storage is ignored.
+- **Validation:** experience values not in `lib/filterOptions.ts` are dropped when reading the URL; cities and roles are free text (blank, over-long and case-duplicate values are dropped).
 - **Fresher only:** written as `fresher_only=true` only when on; anything else (or nothing) reads as off.
 
 ---
@@ -279,6 +281,8 @@ export interface JobsQueryArgs {
   q: string;
   city: string[];
   experience: string[];
+  role: string[];
+  fresherOnly?: boolean;
 }
 ```
 
@@ -415,14 +419,15 @@ The jobs API is a **separately deployed backend**. This repo only calls it.
 GET {API_BASE_URL}/jobs?page=1&limit=20&text=product&city=Gurugram&city=Pune&experience=Internship
 ```
 
-| Param          | Type                         | Backend behavior (confirmed in `jobfeed/api.py`)                         |
-| -------------- | ---------------------------- | ------------------------------------------------------------------------ |
-| `page`         | int ≥ 1                      | 1-based page number                                                      |
-| `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)             |
-| `text`         | string, optional             | Matches title **or** company, case-insensitive                           |
-| `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram) |
-| `experience`   | string, repeatable, optional | Matches any of the values exactly (case-insensitive)                     |
-| `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on |
+| Param          | Type                         | Backend behavior (confirmed in `jobfeed/api.py`)                                                                                                                                                             |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`         | int ≥ 1                      | 1-based page number                                                                                                                                                                                          |
+| `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)                                                                                                                                                 |
+| `text`         | string, optional             | Matches title **or** company, case-insensitive                                                                                                                                                               |
+| `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram)                                                                                                                                     |
+| `role`         | string, repeatable, optional | Matches jobs whose title contains any value (case-insensitive): "Software Engineer" matches "Senior Software Engineer"                                                                                       |
+| `experience`   | string, repeatable, optional | Matches any value. A year range ("0 - 1 years") or minimum ("10+ years") matches on the fewest years a post accepts (freshers and internships are 0); other values match the text exactly (case-insensitive) |
+| `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on                                                                                                                                     |
 
 `q` also exists but matches titles only. It's kept unchanged for the backend's own tests, so the frontend uses `text`.
 

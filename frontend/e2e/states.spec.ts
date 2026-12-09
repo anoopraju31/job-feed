@@ -1,4 +1,5 @@
 import {
+  ALL_JOBS,
   expect,
   formatCount,
   headerCount,
@@ -35,7 +36,7 @@ test.describe("empty state", () => {
     await page.getByRole("button", { name: "Clear search & filters" }).click();
     await expect(searchBox).toHaveValue("");
     await expect(page.getByRole("article").first()).toBeVisible();
-    await expect(headerCount(page)).toHaveText(formatCount(206));
+    await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
   });
 });
 
@@ -57,7 +58,7 @@ test.describe("error states", () => {
     await stopFailing(page);
     await page.getByRole("button", { name: "Retry" }).click();
     await expect(page.getByRole("article").first()).toBeVisible();
-    await expect(headerCount(page)).toHaveText(formatCount(206));
+    await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
   });
 
   test("next-page error keeps the cards, and Retry loads more", async ({

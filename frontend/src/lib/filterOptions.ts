@@ -13,13 +13,31 @@ export const CITY_OPTIONS = [
   "Remote",
 ] as const;
 
-/** The longest custom city a user can add, to keep URLs and requests sane. */
+/** The longest custom city or role a user can add, to keep URLs and requests sane. */
 export const MAX_CUSTOM_LENGTH = 50;
 
 /**
- * Experience values exactly as the backend stores them, ordered from least to
- * most experience. ❓ Assumption: the backend has no experience filter yet,
- * and these free-text values may be grouped before the filter UI is built.
+ * Popular roles. A role matches job titles that contain it, so "Software
+ * Engineer" covers "Software Engineer Intern" and "Senior Software Engineer".
+ * Taken from the backend's job titles; users can add their own.
+ */
+export const ROLE_OPTIONS = [
+  "Business Development",
+  "Backend Engineer",
+  "Data Analyst",
+  "Frontend Developer",
+  "Graphic Designer",
+  "Marketing",
+  "Product Manager",
+  "Sales Executive",
+  "Software Engineer",
+] as const;
+
+/**
+ * Experience filter options, ordered from least to most experience. Each is a
+ * year range ("0 - 1 years") or a minimum ("10+ years"): the API matches it on
+ * the fewest years a post accepts, so "0 - 1 years" includes freshers and
+ * internships, and "10+ years" posts needing 10 or more.
  */
 export const EXPERIENCE_OPTIONS = [
   // "Internship",

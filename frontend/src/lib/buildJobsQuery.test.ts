@@ -4,7 +4,7 @@ import { buildJobsQuery } from "./buildJobsQuery";
 
 import type { JobsQueryArgs } from "@/types/job";
 
-const empty: JobsQueryArgs = { q: "", city: [], experience: [] };
+const empty: JobsQueryArgs = { q: "", city: [], experience: [], role: [] };
 
 function parse(query: string) {
   const params = new URLSearchParams(query);
@@ -43,7 +43,12 @@ describe("buildJobsQuery", () => {
 
   it("repeats city and experience for each value", () => {
     const query = buildJobsQuery(
-      { q: "", city: ["Pune", "Gurugram"], experience: ["Internship"] },
+      {
+        q: "",
+        city: ["Pune", "Gurugram"],
+        experience: ["Internship"],
+        role: [],
+      },
       1,
       20,
     );
@@ -52,12 +57,26 @@ describe("buildJobsQuery", () => {
     );
   });
 
+  it("repeats role for each value, encoding spaces", () => {
+    const query = buildJobsQuery(
+      { ...empty, role: ["Data Analyst", "Sales Executive"] },
+      1,
+      20,
+    );
+    expect(new URLSearchParams(query).getAll("role")).toEqual([
+      "Data Analyst",
+      "Sales Executive",
+    ]);
+    expect(query).toContain("role=Data+Analyst");
+  });
+
   it("gives the same string for the same filters in a different order", () => {
     const a = buildJobsQuery(
       {
         q: "x",
         city: ["Pune", "Remote"],
         experience: ["Fresher", "Internship"],
+        role: [],
       },
       2,
       20,
@@ -67,6 +86,7 @@ describe("buildJobsQuery", () => {
         q: "x",
         city: ["Remote", "Pune"],
         experience: ["Internship", "Fresher"],
+        role: [],
       },
       2,
       20,
@@ -77,7 +97,12 @@ describe("buildJobsQuery", () => {
   it("drops blank and duplicate filter values", () => {
     const parsed = parse(
       buildJobsQuery(
-        { q: "", city: ["Pune", " ", "Pune", ""], experience: [" 0-1 years "] },
+        {
+          q: "",
+          city: ["Pune", " ", "Pune", ""],
+          experience: [" 0-1 years "],
+          role: [],
+        },
         1,
         20,
       ),
@@ -89,7 +114,7 @@ describe("buildJobsQuery", () => {
   it("encodes special characters so they arrive unchanged", () => {
     const search = "C++ & Go / 100% #1?";
     const query = buildJobsQuery(
-      { q: search, city: ["New Delhi"], experience: ["0 to 1 year"] },
+      { q: search, city: ["New Delhi"], experience: ["0 to 1 year"], role: [] },
       1,
       20,
     );

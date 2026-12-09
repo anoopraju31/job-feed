@@ -21,7 +21,7 @@ interface Bubble {
 /**
  * The applied filters as removable bubbles, in a row below the search and
  * Filters button (DESIGN.md Section 5.4): "Fresher only" when on, then each
- * city and experience value. Removing one applies at once. The bubbles wrap
+ * city, role and experience value. Removing one applies at once. The bubbles wrap
  * onto more lines when they don't fit.
  */
 export function ActiveFilters() {
@@ -45,6 +45,12 @@ export function ActiveFilters() {
       label: value,
       removeLabel: `Remove city filter: ${value}`,
       remove: () => dispatch(filterToggled({ key: "city", value })),
+    })),
+    ...filters.role.map((value) => ({
+      id: `role:${value}`,
+      label: value,
+      removeLabel: `Remove role filter: ${value}`,
+      remove: () => dispatch(filterToggled({ key: "role", value })),
     })),
     ...filters.experience.map((value) => ({
       id: `experience:${value}`,
@@ -89,7 +95,7 @@ export function ActiveFilters() {
               remove();
               focusIndexRef.current = index;
             }}
-            className="flex size-6 items-center justify-center rounded-full hover:bg-primary/10 motion-safe:transition-colors motion-safe:duration-150"
+            className="flex size-6 items-center justify-center rounded-full hover:bg-danger-tint hover:text-danger motion-safe:transition-colors motion-safe:duration-150"
           >
             <X aria-hidden="true" className="size-3.5" strokeWidth={2} />
           </button>

@@ -10,7 +10,11 @@ const withFilters = (
   fresherOnly = false,
 ) => ({
   preloadedState: {
-    jobFeed: { search: "", filters: { city, experience }, fresherOnly },
+    jobFeed: {
+      search: "",
+      filters: { city, experience, role: [] },
+      fresherOnly,
+    },
   },
 });
 
@@ -46,6 +50,7 @@ describe("ActiveFilters", () => {
     expect(store.getState().jobFeed.filters).toEqual({
       city: ["Kochi"],
       experience: ["0 - 1 years"],
+      role: [],
     });
     expect(
       screen.getByRole("button", { name: "Remove city filter: Kochi" }),
@@ -80,5 +85,30 @@ describe("ActiveFilters", () => {
     expect(
       screen.getByRole("button", { name: "Remove city filter: Pune" }),
     ).toHaveFocus();
+  });
+
+  it("shows role bubbles after cities, and removes them", async () => {
+    const { user, store } = renderWithStore(<ActiveFilters />, {
+      preloadedState: {
+        jobFeed: {
+          search: "",
+          filters: {
+            city: ["Pune"],
+            experience: ["0 - 1 years"],
+            role: ["Data Analyst"],
+          },
+          fresherOnly: false,
+        },
+      },
+    });
+    expect(
+      within(screen.getByRole("list", { name: "Active filters" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Pune", "Data Analyst", "0 - 1 years"]);
+    await user.click(
+      screen.getByRole("button", { name: "Remove role filter: Data Analyst" }),
+    );
+    expect(store.getState().jobFeed.filters.role).toEqual([]);
   });
 });

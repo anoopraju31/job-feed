@@ -2,7 +2,7 @@ import { StrictMode, useState } from "react";
 
 import { describe, expect, it } from "vitest";
 
-import { act, renderUi, screen } from "@/test/utils";
+import { act, renderUi, screen, waitFor } from "@/test/utils";
 
 import { Sheet } from ".";
 
@@ -72,21 +72,13 @@ describe("Sheet", () => {
     expect(sheet()).toHaveClass("overflow-clip");
   });
 
-  it("stops the page from scrolling while open, without hiding its scrollbar", async () => {
+  it("hides the body's overflow and scrollbar while open", async () => {
     const { user } = renderUi(<Harness />);
     await user.click(screen.getByRole("button", { name: "Filters" }));
-    const wheel = () =>
-      new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
-
-    const whileOpen = wheel();
-    document.body.dispatchEvent(whileOpen);
-    expect(whileOpen.defaultPrevented).toBe(true);
-    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.overflow).toBe("hidden");
 
     await user.click(screen.getByRole("button", { name: "Close" }));
-    const afterClose = wheel();
-    document.body.dispatchEvent(afterClose);
-    expect(afterClose.defaultPrevented).toBe(false);
+    await waitFor(() => expect(document.body.style.overflow).toBe(""));
   });
 
   it("closes on Esc and returns focus to the trigger", async () => {

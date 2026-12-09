@@ -32,6 +32,8 @@ afterEach(() => {
   cleanup();
   // HomePage keeps search and filters in the URL; each test starts at "/".
   window.history.replaceState(null, "", "/");
+  // Filters are also saved in local storage; each test starts without any.
+  window.localStorage.clear();
   server.resetHandlers();
 
   if (unhandledRequests.length > 0) {

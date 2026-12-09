@@ -47,7 +47,7 @@ describe("JobSearch", () => {
       preloadedState: {
         jobFeed: {
           search: "analyst",
-          filters: { city: [], experience: [] },
+          filters: { city: [], experience: [], role: [] },
           fresherOnly: true,
         },
       },

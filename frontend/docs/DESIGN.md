@@ -117,6 +117,7 @@ Example: `--color-card` → `bg-card`; `--radius-card` → `rounded-card`; `--te
 | `--color-gold-tint`         | `bg-gold-tint`           | `#F6EEDB` | `#2E2716` | Highlight badge background               |
 | `--color-gold-text`         | `text-gold-text`         | `#6E5214` | `#E8CF8F` | Highlight badge text                     |
 | `--color-danger`            | `text-danger`            | `#B42318` | `#F0716A` | Error text and icons                     |
+| `--color-danger-tint`       | `bg-danger-tint`         | `#FDECEA` | `#3A1A19` | Hover background for remove (×) controls |
 | `--color-focus` ✱           | `outline-focus`          | = primary | = primary | Focus ring                               |
 
 ✱ **Derived tokens.** These were not in the original palette. They were added to meet contrast requirements (see Section 3.2).
@@ -138,6 +139,7 @@ Measured against WCAG 2.2. AA requires 4.5:1 for body text and 3:1 for large tex
 | tag-text on tag                   | 7.2         | 9.1             | ✅                                                    |
 | gold-text on gold-tint            | 6.3         | 9.7             | ✅                                                    |
 | danger on card                    | 6.6         | 6.0             | ✅                                                    |
+| danger on danger-tint             | 5.7         | 5.4             | ✅                                                    |
 | border on card                    | 1.3         | —               | Decorative only, never the only boundary of a control |
 | border-strong on card             | 3.4         | 3.4             | ✅ Use for inputs and selects                         |
 
@@ -240,6 +242,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
   --gold-tint: #f6eedb;
   --gold-text: #6e5214;
   --danger: #b42318;
+  --danger-tint: #fdecea;
   --card-shadow: 0 1px 2px rgba(20, 22, 31, 0.04);
 
   --fs-page-title: 28px;
@@ -269,6 +272,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
     --gold-tint: #2e2716;
     --gold-text: #e8cf8f;
     --danger: #f0716a;
+    --danger-tint: #3a1a19;
     --card-shadow: none;
     color-scheme: dark;
   }
@@ -344,6 +348,7 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
   --color-gold-tint: var(--gold-tint);
   --color-gold-text: var(--gold-text);
   --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
   --color-focus: var(--primary);
 
   --shadow-card: var(--card-shadow);
@@ -368,6 +373,13 @@ Mobile-first: unprefixed classes are for mobile; `sm:`, `md:`, `lg:` add styles 
 ```
 
 > **Exact syntax is checked in the first build step.** Tailwind v4's `@theme` handling of `--*: initial` resets and `inline` tokens is version-sensitive; the setup step verifies every class in Section 3.1–3.6 generates and switches with dark mode.
+
+### 3.8 Scrollbars
+
+Every scrollbar (the page, the filter sheet, the city and role lists) is thin, with a rounded `--color-primary-tint` thumb on a transparent track, set once in `globals.css` (`@layer base`). It follows dark mode through the token. Where hover can be styled (WebKit), the thumb turns `--color-primary`.
+
+- `scrollbar-width: thin` and `scrollbar-color` cover Chrome, Edge and Firefox. Browsers without them (Safari) get `::-webkit-scrollbar` rules inside `@supports not (scrollbar-color: auto)`: a 10px bar whose thumb is inset 2px by a transparent border, so it reads as 6px. Chrome ignores `::-webkit-scrollbar` once `scrollbar-color` is set, so the two don't conflict.
+- The thumb is decorative (the bar is not the only way to scroll), so it doesn't need 3:1 contrast.
 
 ---
 
@@ -451,11 +463,12 @@ The browser's own clear button in search inputs is hidden (`[&::-webkit-search-c
 - **Sheet:** slides up from the bottom, `max-h-[85dvh]`, full width on mobile and centred at `max-w-3xl` (768px) from md, `rounded-t-card shadow-sheet bg-card`, with a drag handle (`h-1 w-9 rounded-full bg-border`). The backdrop is `bg-black/40` in both themes.
   - Header: "Filters" (`text-body font-medium`) and a close button.
   - Body: the "Fresher only" switch (full width, with the description "0 to 1 year of experience, internships included"), then the filter groups, scrollable.
-  - Sticky footer: "Clear all" (text button, clears the draft only and turns "Fresher only" off, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
+  - Sticky footer: "Clear all" (text button, red text on hover while enabled (`enabled:hover:text-danger`), clears the draft only and turns "Fresher only" off, disabled when the draft is already the default) and "Show jobs" (primary, fills the rest of the row).
 - Filters are applied when "Show jobs" is pressed, not on every tap. This avoids refetching while the user is still choosing. (The label has no count: showing "Show N jobs" would need a request on every tap, which is what this rule avoids.)
 - The trigger sits to the right of the search box in the controls row. Desktop uses the same trigger and sheet as mobile (the earlier ≥ md chips and popovers were dropped so both widths share one filter UI).
-- **Active filters row:** below the search and Filters row, every applied city and experience value is a bubble (`h-8 rounded-full bg-primary-tint text-primary-tint-text text-label`) with a × button ("Remove city filter: Pune"). Removing one applies at once and moves focus to the next bubble. The bubbles wrap onto more lines when they don't fit. Hidden when no filter is applied. "Fresher only", when on, is the first bubble.
-- **City group:** an add box fixed at the top ("Search or add a city"; narrows the list as you type, Enter or Add adds one or more comma-separated cities), then "Selected" (every chosen city, custom ones included), then "Popular" (the predefined cities not chosen). Checking a popular city moves it to Selected; unchecking returns it to its place in Popular. An unchecked custom city is removed.
+- **Active filters row:** below the search and Filters row, every applied city, role and experience value is a bubble (in that order) (`h-8 rounded-full bg-primary-tint text-primary-tint-text text-label`) with a × button ("Remove city filter: Pune") that turns a soft red with a red cross on hover (`hover:bg-danger-tint hover:text-danger`). Removing one applies at once and moves focus to the next bubble. The bubbles wrap onto more lines when they don't fit. Hidden when no filter is applied. "Fresher only", when on, is the first bubble.
+- **City group:** the group's name and an add box, both sticky at the top of the sheet body while the group's options scroll under them (the visible name is an `aria-hidden` copy inside the sticky header; the real `<legend>` is `sr-only`, since a legend can't be sticky). In order: the add box ("Search or add a city"; narrows the list as you type, Enter or Add adds one or more comma-separated cities), then "Selected" (every chosen city, custom ones included), then "Popular" (the predefined cities not chosen). Checking a popular city moves it to Selected; unchecking returns it to its place in Popular. An unchecked custom city is removed.
+- **Role group:** the same component and behaviour as City, after it: "Search or add a role", Selected, then Popular roles (`ROLE_OPTIONS`). A role matches job titles that contain it. Each group's Add button is named for it ("Add city", "Add role").
 
 **Fresher only**
 
@@ -475,7 +488,7 @@ The actual filter fields and their values are defined per phase in the phase doc
 
 **Accessibility**
 
-- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (200ms, `ease-soft`) and slides down on close (160ms, accelerating), with Framer Motion; the backdrop (`bg-black/40`, its own element, since `::backdrop` can't animate out) fades with it. `JobFilter` renders it inside `AnimatePresence`, which keeps it mounted until the slide down ends. Esc is handled by the sheet (the `cancel` event is prevented) so it slides down too. While it's open the page behind can't scroll, but its scrollbar stays (`overflow: hidden` would hide it and bring it back on close, which flickers): `lockPageScroll` cancels wheel and touch scrolling outside the sheet's body (and at the body's ends), and puts the page back if it scrolls any other way. The dialog itself is `overflow-clip`: dialogs default to `overflow: auto`, so the sliding panel gave it a scrollbar during the animation, and `showModal()` focusing the Close button scrolled the dialog, making the panel jump up instead of slide. `clip` can't be scrolled at all, not even by focus. A click on the backdrop closes it.
+- The sheet is a native `<dialog>` opened with `showModal()` (so it is modal, `role="dialog"`) and labelled by its title. It slides up on open (200ms, `ease-soft`) and slides down on close (160ms, accelerating), with Framer Motion; the backdrop (`bg-black/40`, its own element, since `::backdrop` can't animate out) fades with it. `JobFilter` renders it inside `AnimatePresence`, which keeps it mounted until the slide down ends. Esc is handled by the sheet (the `cancel` event is prevented) so it slides down too. While it's open the page behind can't scroll and its scrollbar is hidden: `lockPageScroll` sets `overflow: hidden` on the body and pads the body's right side by the scrollbar's width, so the page doesn't shift when the scrollbar goes and comes back. The dialog itself is `overflow-clip`: dialogs default to `overflow: auto`, so the sliding panel gave it a scrollbar during the animation, and `showModal()` focusing the Close button scrolled the dialog, making the panel jump up instead of slide. `clip` can't be scrolled at all, not even by focus. A click on the backdrop closes it.
 - Desktop popovers are disclosures: the chip has `aria-expanded` and `aria-controls`, the panel (`w-72 max-h-96`, `rounded-card border shadow-card`) follows it in tab order and closes on `Esc` (focus back to the chip), an outside click, or focus leaving.
 - The sheet Focus is trapped inside it, `Esc` closes it, and focus returns to the trigger when it closes.
 - Chips use `aria-pressed`. Groups are a `<fieldset>` with a `<legend>`.
@@ -497,33 +510,34 @@ The card shows exactly the fields the API returns: `title`, `company`, `city`, `
 └───────────────────────────────────────┘
 ```
 
-| Part           | Field        | Spec                                                                                                                                                                                                                                                                                                    |
-| -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Container      | —            | `<article>`: `relative bg-card border border-border rounded-card shadow-card p-4 md:p-6`                                                                                                                                                                                                                |
-| Avatar         | `company`    | `size-10 rounded-full`. Shows up to 2 initials of the company name (for example "OR") on `bg-primary-tint text-primary-tint-text text-small font-medium`. Decorative (`aria-hidden`)                                                                                                                    |
-| Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                                              |
-| Title          | `title`      | `<h2>` (plain text, not a link): `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                                                      |
-| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                                                  |
-| Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                                               |
-| Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                                                |
-| Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute                          |
-| View job       | `url`        | A link styled as a secondary button (`buttonClasses("secondary")` from `components/ui/Button`), right of the posted date. Text "View job" followed by Lucide `ArrowUpRight` (`size-4`, decorative), which marks it as external. Accessible name "View job: {title} (opens in new tab)" via `aria-label` |
+| Part           | Field        | Spec                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Container      | —            | `<article>`: `relative bg-card border border-border rounded-card shadow-card p-4 md:p-6`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Avatar         | `company`    | `size-10 rounded-full`. Shows up to 2 initials of the company name (for example "OR") on `bg-primary-tint text-primary-tint-text text-small font-medium`. Decorative (`aria-hidden`)                                                                                                                                                                                                                                                                                                                                                                                                |
+| Company        | `company`    | `text-small font-medium text-ink truncate`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Title          | `title`      | `<h2>` (plain text, not a link): `font-display tracking-display text-card-title font-medium text-ink line-clamp-2`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| City tag       | `city`       | Neutral tag: `inline-flex items-center gap-1 rounded-tag bg-tag px-2 py-1 text-label text-tag-text`, with a `MapPin` icon (`size-3.5`)                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Experience tag | `experience` | Same neutral tag. **Internship** swaps to `bg-primary-tint text-primary-tint-text` so it stands out from full-time levels                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Divider        | —            | `border-t border-border`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Posted date    | `posted_on`  | `text-small text-muted tabular-nums`, in a `<time datetime="2026-11-30">` element. Shown relative to today: "Posted today", "Posted yesterday", "Posted N days ago" up to 30 days, then the date itself ("Posted 30 Nov 2026"). The full date appears in the `title` attribute                                                                                                                                                                                                                                                                                                      |
+| View job       | `url`        | A secondary `<Button>` restyled with the primary tint (`bg-primary-tint text-primary-tint-text`, border `primary-tint`, turning `primary-tint-text` on hover), right of the posted date. Hovering the button itself (not the rest of the card) or focusing it with the keyboard slides the arrow 2px toward the top right (`transition-transform duration-200 ease-soft`, none under reduced motion). Text "View job" followed by Lucide `ArrowUpRight` (`size-4`, decorative), which marks it as external. Accessible name "View job: {title} (opens in new tab)" via `aria-label` |
 
 Tags wrap with an 8px gap.
 
 **Interaction**
 
-- The "View job" link opens `url` in a new tab (`target="_blank" rel="noopener noreferrer"`). It is an `<a>`, not a `<button>`, because it navigates.
-- The link has `after:absolute after:inset-0 after:content-['']`, so its pseudo-element covers the card (which is `relative`) and the whole card can be tapped. Its accessible name starts with the visible "View job" and includes the job title, so a list of links isn't a row of identical "View job"s. The link itself uses `focus-visible:outline-none` because the card draws the ring instead (Section 6).
-- Hover: `hover:border-border-strong` on the card; hovering anywhere on the card also hovers the link (through its pseudo-element), so the button takes its secondary hover background. `motion-safe:transition-colors duration-150 ease-soft`. Use the `hover:` variant (Tailwind v4 only applies it on devices that support hover). No lift or shadow change.
+- The "View job" button opens `url` in a new tab with `window.open(url, "_blank", "noopener,noreferrer")`. Only `http:` and `https:` URLs are opened; any other value counts as missing. (It is a `<button>` by product choice; this gives up middle-click, "Copy link" and the browser's link preview.)
+- The button has `after:absolute after:inset-0 after:content-['']`, so its pseudo-element covers the card (which is `relative`) and the whole card can be tapped. Its accessible name starts with the visible "View job" and includes the job title, so a list of buttons isn't a row of identical "View job"s. The button itself uses `focus-visible:outline-none` because the card draws the ring instead (Section 6).
+- Entrance: `motion-safe:animate-card-in`, a 250ms fade and 8px rise (`ease-soft`) as the card comes into view. The list is virtualized, so cards mount as they scroll in; no observer is needed. None under reduced motion.
+- Hover: `hover:border-primary-tint-text` on the card; hovering anywhere on the card also hovers the button (through its pseudo-element), so the button takes its secondary hover background. `motion-safe:transition-colors duration-150 ease-soft`. Use the `hover:` variant (Tailwind v4 only applies it on devices that support hover). No lift or shadow change.
 - Pressed: `motion-safe:active:scale-99`.
 - Focus-visible: the focus ring (Section 6) is drawn on the card, not just the title.
 
 **Accessibility**
 
 - Cards are inside a `<ul role="list">` with one `<li>` each. The title is the article's heading.
-- The link's `aria-label` is "View job: {title} (opens in new tab)", so screen readers announce which job and that it opens a new tab. It starts with the visible text, so voice control still works. A visually hidden suffix isn't used here: the link is a flex box, and Chrome puts a space between its parts ("View job : …").
-- If `url` is missing, the card renders without a link or hover state.
+- The button's `aria-label` is "View job: {title} (opens in new tab)", so screen readers announce which job and that it opens a new tab. It starts with the visible text, so voice control still works. A visually hidden suffix isn't used here: the button is a flex box, and Chrome puts a space between its parts ("View job : …").
+- If `url` is missing or not http(s), the card renders without a button or hover state.
 
 ### 5.6 SkeletonJobListingCard
 
@@ -580,7 +594,7 @@ Bodies: "Try different keywords or remove a filter." (no results) and "New openi
 | Secondary | `bg-card text-ink border border-border-strong hover:bg-tag`      |
 | Text      | `bg-transparent text-primary hover:underline underline-offset-4` |
 
-Variants are defined once in `components/ui/Button` as a `variant → classes` map (Section 8.2) and never repeated in feature components. A link that looks like a button (such as the card's "View job") takes its classes from `buttonClasses(variant)` in the same file.
+Variants are defined once in `components/ui/Button` as a `variant → classes` map (Section 8.2) and never repeated in feature components. A link that needs to look like a button takes its classes from `buttonClasses(variant)` in the same file.
 
 - `h-12 md:h-11 px-4 rounded-button text-body font-medium`.
 - Disabled: `disabled:opacity-50 disabled:cursor-not-allowed`, and `aria-disabled` stays focusable where a tooltip explains why.
@@ -681,3 +695,4 @@ const variantClasses = {
 | 2026-12-07 | Phase 1 | Updated for Next.js (App Router): fonts load through `next/font/google`, dark mode works from `prefers-color-scheme` with no script, global CSS is imported in `app/layout.tsx`, external card links use a plain `<a>`                                                                                                                                                                    |
 | 2026-12-07 | Phase 1 | Switched styling from CSS Modules to **Tailwind CSS v4**. Tokens now defined with `@theme` in `globals.css`; default palette and type scale removed; `sm` breakpoint set to 480px; spacing uses Tailwind's default 4px scale; added `cn()` helper with `tailwind-merge` config; `--color-bg` renamed `--color-background`; next/font variables renamed `--font-fraunces` / `--font-geist` |
 | 2026-12-08 | Phase 1 | P1-S03: renamed the tag font-size token `--text-tag` → `--text-label` (it shared the `text-tag` class with `--color-tag`, so the class set only the color). Dropped `weight` from `fonts.ts` (`next/font` rejects `axes` with a weight list). Tailwind loads through `@tailwindcss/turbopack`, not PostCSS                                                                                |
+| 2026-12-09 | Phase 1 | Added custom scrollbars (Section 3.8): thin, primary-tint thumb, transparent track                                                                                                                                                                                                                                                                                                        |

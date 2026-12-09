@@ -45,13 +45,15 @@ def get_jobs(
     text: str | None = Query(default=None),
     fresher_only: bool = Query(default=True),
     experience: list[str] | None = Query(default=None),
+    role: list[str] | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=25, ge=1, le=100),
 ):
     """Return paginated matching jobs as JSON sorted newest first.
 
-    `city` and `experience` can be repeated (?city=Pune&city=Remote); a job
-    matches if it matches any of the given values. `q` searches titles;
+    `city`, `experience` and `role` can be repeated (?city=Pune&city=Remote);
+    a job matches if it matches any of the given values. `role` matches job
+    titles that contain it (?role=Data Analyst). `q` searches titles;
     `text` searches titles and company names.
     """
 
@@ -62,6 +64,7 @@ def get_jobs(
         role_contains=q,
         fresher_only=fresher_only,
         experience=experience,
+        role=role,
         text=text,
     )
     total = len(results)

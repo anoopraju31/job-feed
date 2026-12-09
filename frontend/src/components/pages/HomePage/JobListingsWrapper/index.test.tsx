@@ -196,7 +196,7 @@ describe("JobListingsWrapper", () => {
       preloadedState: {
         jobFeed: {
           search: "zzz",
-          filters: { city: [], experience: [] },
+          filters: { city: [], experience: [], role: [] },
           fresherOnly: true,
         },
       },

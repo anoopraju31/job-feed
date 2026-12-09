@@ -23,6 +23,8 @@ export interface JobsQueryArgs {
   q: string;
   city: string[];
   experience: string[];
+  /** Roles: a job matches if its title contains any of them. */
+  role: string[];
   /** Only posts open to freshers. The backend's default (true) when left out. */
   fresherOnly?: boolean;
 }

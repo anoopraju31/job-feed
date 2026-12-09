@@ -1,11 +1,15 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
-import fixture from "../src/mocks/fixtures/jobs.json";
+import fixture from "../src/mocks/fixtures/jobs-all.json";
+import fresherFixture from "../src/mocks/fixtures/jobs.json";
 
 export { expect };
 
-/** Every job MSW serves, for working out expected counts. */
+/** Every job MSW serves by default ("Fresher only" off), for expected counts. */
 export const ALL_JOBS = fixture;
+
+/** The jobs MSW serves with "Fresher only" on. */
+export const FRESHER_JOBS = fresherFixture;
 
 /**
  * `test` with one extra rule: any console error or uncaught page error fails
@@ -44,7 +48,7 @@ export function liveRegion(page: Page) {
   return page.getByRole("main").getByRole("status");
 }
 
-/** The job count in the header, for example "206 jobs". */
+/** The job count in the header, for example "300 jobs". */
 export function headerCount(page: Page) {
   return page.getByRole("banner").getByText(/^[\d,]+ jobs?$/);
 }
