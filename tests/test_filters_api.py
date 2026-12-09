@@ -29,7 +29,55 @@ def test_search_city_string_still_works():
 
 def test_search_experience_one_or_many_case_insensitive():
     assert ids(search(JOBS, experience="internship")) == ["3", "4"]
-    assert ids(search(JOBS, experience=["Fresher", "0-1 years"])) == ["1", "2"]
+    assert ids(search(JOBS, experience=["Fresher", "internship"])) == ["1", "3", "4"]
+
+
+RANGE_JOBS = [
+    {"id": str(i), "title": "Role", "company": "Co", "city": "Pune", "experience": exp, "posted_on": f"2026-11-{30 - i:02d}", "url": f"https://x/r{i}"}
+    for i, exp in enumerate(
+        ["Fresher", "Internship", "0-1 years", "0 to 1 year", "1-3 years", "2+ years", "3-5 years", "5-10 years", "10+ years", "12 years", "Not specified"]
+    )
+]
+
+
+def test_experience_range_parses_ranges_and_at_least():
+    from jobfeed.feed import experience_range
+
+    assert experience_range("0 - 1 years") == (0, 1)
+    assert experience_range("0-1 years") == (0, 1)
+    assert experience_range("1 to 3 yrs") == (1, 3)
+    assert experience_range("10+ years") == (10, None)
+    assert experience_range("10+") == (10, None)
+    assert experience_range("3 years") == (3, 3)
+    assert experience_range("Internship") is None
+    assert experience_range("Fresher") is None
+
+
+def test_search_experience_range_matches_the_fewest_years_a_post_accepts():
+    # 0 or 1 years: freshers and internships count as 0.
+    assert ids(search(RANGE_JOBS, experience="0 - 1 years", fresher_only=False)) == ["0", "1", "2", "3", "4"]
+    # 1 to 3 years: posts asking for at least 1, 2 or 3 years.
+    assert ids(search(RANGE_JOBS, experience="1 - 3 years", fresher_only=False)) == ["4", "5", "6"]
+
+
+def test_search_experience_at_least_matches_that_many_years_or_more():
+    assert ids(search(RANGE_JOBS, experience="10+ years", fresher_only=False)) == ["8", "9"]
+    assert ids(search(RANGE_JOBS, experience="5+ years", fresher_only=False)) == ["7", "8", "9"]
+
+
+def test_search_experience_ranges_and_text_combine_as_any():
+    assert ids(search(RANGE_JOBS, experience=["10+ years", "Not specified"], fresher_only=False)) == ["8", "9", "10"]
+    assert ids(search(RANGE_JOBS, experience=["0 - 1 years", "10+ years"], fresher_only=False)) == ["0", "1", "2", "3", "4", "8", "9"]
+
+
+def test_endpoint_experience_ranges():
+    junior = client.get("/jobs", params={"experience": "0 - 1 years", "fresher_only": "false", "limit": 100}).json()
+    assert junior["total_jobs"] > 0
+    senior = client.get("/jobs", params={"experience": "10+ years", "fresher_only": "false", "limit": 100}).json()
+    from jobfeed.feed import min_years
+
+    assert all(min_years(j["experience"]) <= 1 for j in junior["jobs"])
+    assert all(min_years(j["experience"]) >= 10 for j in senior["jobs"])
 
 
 def test_search_blank_filters_are_ignored():

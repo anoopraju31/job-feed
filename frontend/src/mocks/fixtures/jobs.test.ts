@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "@/lib/filterOptions";
 
+import { experienceRange, minYears } from "../handlers";
 import allJobs from "./jobs-all.json";
 import jobs from "./jobs.json";
 
@@ -35,12 +36,9 @@ describe("jobs fixture", () => {
     expect(dates).toEqual([...dates].sort().reverse());
   });
 
-  it("uses only the cities and experience values in filterOptions, and all of them", () => {
+  it("uses only the cities in filterOptions, and all of them", () => {
     expect(new Set(fixture.map((job) => job.city))).toEqual(
       new Set(CITY_OPTIONS),
-    );
-    expect(new Set(fixture.map((job) => job.experience))).toEqual(
-      new Set(EXPERIENCE_OPTIONS),
     );
   });
 });
@@ -53,6 +51,19 @@ describe("all-jobs fixture (fresher_only=false)", () => {
     expect(new Set(all.map((job) => job.id)).size).toBe(300);
     const dates = all.map((job) => job.posted_on);
     expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it("has every job covered by an experience option (all options are year ranges)", () => {
+    const ranges = EXPERIENCE_OPTIONS.map(experienceRange);
+    expect(ranges).not.toContain(null);
+    for (const job of all) {
+      const years = minYears(job.experience);
+      expect(years, job.experience).not.toBeNull();
+      expect(
+        ranges.some((r) => r !== null && r[0] <= years! && years! <= r[1]),
+        job.experience,
+      ).toBe(true);
+    }
   });
 
   it("contains every fresher job unchanged", () => {

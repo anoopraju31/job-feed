@@ -415,14 +415,14 @@ The jobs API is a **separately deployed backend**. This repo only calls it.
 GET {API_BASE_URL}/jobs?page=1&limit=20&text=product&city=Gurugram&city=Pune&experience=Internship
 ```
 
-| Param          | Type                         | Backend behavior (confirmed in `jobfeed/api.py`)                         |
-| -------------- | ---------------------------- | ------------------------------------------------------------------------ |
-| `page`         | int ≥ 1                      | 1-based page number                                                      |
-| `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)             |
-| `text`         | string, optional             | Matches title **or** company, case-insensitive                           |
-| `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram) |
-| `experience`   | string, repeatable, optional | Matches any of the values exactly (case-insensitive)                     |
-| `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on |
+| Param          | Type                         | Backend behavior (confirmed in `jobfeed/api.py`)                                                                                                                                                             |
+| -------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`         | int ≥ 1                      | 1-based page number                                                                                                                                                                                          |
+| `limit`        | int, 1–100                   | Page size (backend default 25; the frontend always sends 20)                                                                                                                                                 |
+| `text`         | string, optional             | Matches title **or** company, case-insensitive                                                                                                                                                               |
+| `city`         | string, repeatable, optional | Matches any of the values. Aliases are normalized (`Gurgaon` → Gurugram)                                                                                                                                     |
+| `experience`   | string, repeatable, optional | Matches any value. A year range ("0 - 1 years") or minimum ("10+ years") matches on the fewest years a post accepts (freshers and internships are 0); other values match the text exactly (case-insensitive) |
+| `fresher_only` | bool, default `true`         | `false` sent by default (every post); left out when "Fresher only" is on                                                                                                                                     |
 
 `q` also exists but matches titles only. It's kept unchanged for the backend's own tests, so the frontend uses `text`.
 

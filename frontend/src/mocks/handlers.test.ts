@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import allJobs from "./fixtures/jobs-all.json";
 import fixture from "./fixtures/jobs.json";
-import { JOBS_URL, queryJobs } from "./handlers";
+import { experienceRange, JOBS_URL, minYears, queryJobs } from "./handlers";
 
 const query = (params: string) =>
   queryJobs(fixture, new URL(`${JOBS_URL}?${params}`));
@@ -51,6 +52,33 @@ describe("MSW queryJobs (mirrors the backend)", () => {
     expect(new Set(res.jobs.map((j) => j.city))).toEqual(
       new Set(["Pune", "Remote"]),
     );
+  });
+
+  it("reads experience filter values as year ranges, like the backend", () => {
+    expect(experienceRange("0 - 1 years")).toEqual([0, 1]);
+    expect(experienceRange("1 to 3 yrs")).toEqual([1, 3]);
+    expect(experienceRange("10+ years")).toEqual([10, Infinity]);
+    expect(experienceRange("3 years")).toEqual([3, 3]);
+    expect(experienceRange("Internship")).toBeNull();
+  });
+
+  it("matches a year range on the fewest years a post accepts", () => {
+    const queryAll = (params: string) =>
+      queryJobs(allJobs, new URL(`${JOBS_URL}?${params}`))!;
+    const years = (j: { experience: string }) => minYears(j.experience) ?? -1;
+
+    const junior = queryAll("experience=0+-+1+years&limit=100");
+    expect(junior.total_jobs).toBe(
+      allJobs.filter((j) => years(j) >= 0 && years(j) <= 1).length,
+    );
+    // Freshers and internships count as 0 years.
+    expect(junior.jobs.map((j) => j.experience)).toEqual(
+      expect.arrayContaining(["Fresher", "Internship"]),
+    );
+
+    const senior = queryAll("experience=5%2B+years&limit=100");
+    expect(senior.total_jobs).toBe(allJobs.filter((j) => years(j) >= 5).length);
+    expect(senior.jobs.every((j) => years(j) >= 5)).toBe(true);
   });
 
   it("returns zero totals when nothing matches", () => {
