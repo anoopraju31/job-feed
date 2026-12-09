@@ -1,7 +1,9 @@
 # Environment
 .venv/
+.env
 
 # Cache
 tests/__pycache__
 .pytest_cache/
 jobfeed/__pycache__
+__pycache__

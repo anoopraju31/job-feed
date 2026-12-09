@@ -39,7 +39,7 @@ Every step must pass **all automated checks** and **the manual checks that apply
 
 ```bash
 npm run lint          # ESLint, zero errors and zero warnings
-npm run typecheck     # tsc --noEmit, zero errors
+npm run typecheck     # next typegen + tsc --noEmit, zero errors
 npm test              # Vitest, all tests pass
 npm run build         # next build succeeds
 npm run format:check  # Prettier (incl. Tailwind class order)
@@ -265,7 +265,7 @@ Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · 
 | `npm run dev`          | `next dev`                                                                               |
 | `npm run build`        | `next build`                                                                             |
 | `npm run lint`         | `eslint . --max-warnings 0`                                                              |
-| `npm run typecheck`    | `tsc --noEmit`                                                                           |
+| `npm run typecheck`    | `next typegen && tsc --noEmit`                                                           |
 | `npm test`             | `vitest run`                                                                             |
 | `npm run test:watch`   | `vitest`                                                                                 |
 | `npm run e2e`          | `playwright test`                                                                        |
@@ -273,7 +273,7 @@ Statuses: `⬜ Todo` · `🔄 In progress` · `👀 In review` · `✅ Done` · 
 | `npm run format:check` | `prettier --check .`                                                                     |
 | `npm run verify`       | `npm run lint && npm run typecheck && npm test && npm run build && npm run format:check` |
 
-Requirements: Node.js 20 LTS or newer, npm 10 or newer. Versions are pinned in `package.json` (`engines`, `packageManager`).
+Requirements: Node.js 24.15 or newer (Vitest 5 and jsdom 31 need it), npm 10 or newer. Versions are pinned in `package.json` (`engines`, `packageManager`).
 
 - `package-lock.json` is committed, and only npm is used (no `yarn.lock` or `pnpm-lock.yaml`).
 - Use `npm ci` for clean installs (CI and fresh clones); it installs exactly what the lockfile says.

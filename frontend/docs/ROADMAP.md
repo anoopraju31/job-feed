@@ -46,7 +46,6 @@ A home page where a user can scroll through all jobs, narrow them down with sear
 ### Out of scope
 
 - Job detail page (cards link to the employer's site)
-- Search and filters saved in the URL (shareable links, back button)
 - Sorting options
 - Manual light/dark toggle
 - User accounts, saved jobs, applying in the app
@@ -54,14 +53,14 @@ A home page where a user can scroll through all jobs, narrow them down with sear
 
 ### Dependencies
 
-| Dependency                                                       | Needed for                                    | Status                                           |
-| ---------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
-| Backend `GET /jobs` with paging (`page`, `limit`, `total_pages`) | Feed, infinite scroll                         | Available (response shape confirmed from sample) |
-| Search and filter params on the backend                          | Search, filters                               | ❓ Param names and formats not confirmed         |
-| List of experience values                                        | Experience filter                             | ❓ Not confirmed                                 |
-| Source of city filter options                                    | City filter                                   | ❓ Fixed list or backend endpoint, not confirmed |
-| CORS allowing the frontend's origins                             | Calling the backend from the browser          | ❓ Not confirmed                                 |
-| Staging backend URL                                              | Contract smoke check before closing the phase | ❓ Not provided                                  |
+| Dependency                                                       | Needed for                                    | Status                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Backend `GET /jobs` with paging (`page`, `limit`, `total_pages`) | Feed, infinite scroll                         | Available (response shape confirmed from sample)                 |
+| Search and filter params on the backend                          | Search, filters                               | ✅ Confirmed: `text`, repeatable `city`, `experience` and `role` |
+| List of experience values                                        | Experience filter                             | ✅ Grouped into year ranges (decision 23)                        |
+| Source of city filter options                                    | City filter                                   | ✅ Fixed list from the backend's data                            |
+| CORS allowing the frontend's origins                             | Calling the backend from the browser          | ✅ `CORS_ALLOW_ORIGINS` on the backend                           |
+| Staging backend URL                                              | Contract smoke check before closing the phase | ✅ `https://job-feed-8k5i.onrender.com` (decision 22)            |
 
 Open items are tracked in `ARCHITECTURE.md` Section 14. Setup and UI steps can start before they're answered; MSW stands in for the backend until then.
 
@@ -88,11 +87,10 @@ A phase starts only after the previous one is ✅ Done, unless both are agreed t
 
 Collected from items left out of Phase 1. They are **not** commitments and have no order; each needs agreement before it becomes a phase.
 
-| Idea                          | Notes                                                   |
-| ----------------------------- | ------------------------------------------------------- |
-| Job detail page               | Needs a detail endpoint or more fields from the backend |
-| Search and filters in the URL | Shareable links and back-button support                 |
-| Sorting                       | Newest, relevance, etc. Needs backend support           |
-| Server-side first page        | Jobs visible without skeletons on first load            |
-| Manual theme toggle           | Design already supports it (`DESIGN.md` Section 4)      |
-| Saved jobs                    | Needs storage, and accounts if saved across devices     |
+| Idea                   | Notes                                                   |
+| ---------------------- | ------------------------------------------------------- |
+| Job detail page        | Needs a detail endpoint or more fields from the backend |
+| Sorting                | Newest, relevance, etc. Needs backend support           |
+| Server-side first page | Jobs visible without skeletons on first load            |
+| Manual theme toggle    | Design already supports it (`DESIGN.md` Section 4)      |
+| Saved jobs             | Needs storage, and accounts if saved across devices     |

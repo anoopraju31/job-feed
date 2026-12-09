@@ -1,0 +1,240 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { JOBS_URL } from "@/mocks/handlers";
+import { server } from "@/mocks/server";
+import { renderWithStore, screen, waitFor, within } from "@/test/utils";
+
+import { HomePage } from "../..";
+
+const stopRecording: Array<() => void> = [];
+
+/** Records the filter params of every /jobs request. */
+function recordFilters() {
+  const requests: Array<{
+    city: string[];
+    experience: string[];
+    role: string[];
+  }> = [];
+  const listener = ({ request }: { request: Request }) => {
+    const url = new URL(request.url);
+    if (url.href.startsWith(JOBS_URL)) {
+      requests.push({
+        city: url.searchParams.getAll("city"),
+        experience: url.searchParams.getAll("experience"),
+        role: url.searchParams.getAll("role"),
+      });
+    }
+  };
+  server.events.on("request:start", listener);
+  stopRecording.push(() =>
+    server.events.removeListener("request:start", listener),
+  );
+  return requests;
+}
+
+const filtersButton = (name: string | RegExp = /^Filters/) =>
+  screen.getByRole("button", { name });
+const sheet = () => screen.queryByRole("dialog", { name: "Filters" });
+
+describe("JobFilter (sheet)", () => {
+  afterEach(() => {
+    stopRecording.splice(0).forEach((stop) => stop());
+  });
+
+  it("opens the filter sheet with City and Experience groups", async () => {
+    const { user } = renderWithStore(<HomePage />);
+    await user.click(filtersButton("Filters"));
+
+    const dialog = sheet();
+    expect(dialog).not.toBeNull();
+    const scoped = within(dialog as HTMLElement);
+    expect(scoped.getByRole("group", { name: "City" })).toBeInTheDocument();
+    expect(
+      scoped.getByRole("group", { name: "Experience" }),
+    ).toBeInTheDocument();
+    expect(scoped.getByRole("button", { name: "0 - 1 years" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("changes nothing when choices are made and the sheet is closed", async () => {
+    const { user, store } = renderWithStore(<HomePage />);
+    await user.click(filtersButton());
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("button", { name: "0 - 1 years" }));
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(sheet()).toBeNull();
+    expect(store.getState().jobFeed.filters).toEqual({
+      city: [],
+      experience: [],
+      role: [],
+    });
+
+    // Reopening starts from the applied filters, not the discarded draft.
+    await user.click(filtersButton());
+    expect(screen.getByRole("checkbox", { name: "Pune" })).not.toBeChecked();
+  });
+
+  it("applies the choices with Show jobs and sends them to the API", async () => {
+    const requests = recordFilters();
+    const { user, store } = renderWithStore(<HomePage />);
+    await screen.findAllByRole("article");
+
+    await user.click(filtersButton());
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("checkbox", { name: "Gurugram" }));
+    await user.click(screen.getByRole("checkbox", { name: "Data Analyst" }));
+    await user.click(screen.getByRole("button", { name: "0 - 1 years" }));
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
+
+    expect(sheet()).toBeNull();
+    expect(store.getState().jobFeed.filters).toEqual({
+      city: ["Pune", "Gurugram"],
+      experience: ["0 - 1 years"],
+      role: ["Data Analyst"],
+    });
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        city: ["Gurugram", "Pune"],
+        experience: ["0 - 1 years"],
+        role: ["Data Analyst"],
+      }),
+    );
+  });
+
+  it("shows the active count on the button and in its accessible name", async () => {
+    const { user } = renderWithStore(<HomePage />);
+    await user.click(filtersButton("Filters"));
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("button", { name: "1 - 3 years" }));
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
+
+    const button = filtersButton("Filters, 2 active");
+    expect(within(button).getByText("2")).toHaveClass("tabular-nums");
+  });
+
+  it("keeps applied filters as the starting draft, and Clear all empties the draft", async () => {
+    const { user, store } = renderWithStore(<HomePage />, {
+      preloadedState: {
+        jobFeed: {
+          search: "",
+          filters: { city: ["Pune"], experience: ["0 - 1 years"], role: [] },
+          fresherOnly: false,
+        },
+      },
+    });
+    await user.click(filtersButton("Filters, 2 active"));
+    expect(screen.getByRole("checkbox", { name: "Pune" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "0 - 1 years" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    const inSheet = within(sheet() as HTMLElement);
+    await user.click(inSheet.getByRole("button", { name: "Clear all" }));
+    expect(inSheet.getByRole("checkbox", { name: "Pune" })).not.toBeChecked();
+    expect(inSheet.getByRole("button", { name: "Clear all" })).toBeDisabled();
+    // Only the draft is cleared until Show jobs.
+    expect(store.getState().jobFeed.filters.city).toEqual(["Pune"]);
+
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
+    expect(store.getState().jobFeed.filters).toEqual({
+      city: [],
+      experience: [],
+      role: [],
+    });
+    expect(filtersButton("Filters")).toBeInTheDocument();
+  });
+
+  it("works together with search", async () => {
+    const { user, store } = renderWithStore(<HomePage />);
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search jobs" }),
+      "analyst{Enter}",
+    );
+    await user.click(filtersButton());
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
+
+    expect(store.getState().jobFeed).toEqual({
+      search: "analyst",
+      filters: { city: ["Pune"], experience: [], role: [] },
+      fresherOnly: false,
+    });
+  });
+});
+
+describe("Fresher only", () => {
+  /** Records the fresher_only param of every /jobs request (null = left out). */
+  function recordFresherOnly() {
+    const values: Array<string | null> = [];
+    const listener = ({ request }: { request: Request }) => {
+      if (request.url.startsWith(JOBS_URL)) {
+        values.push(new URL(request.url).searchParams.get("fresher_only"));
+      }
+    };
+    server.events.on("request:start", listener);
+    stopRecording.push(() =>
+      server.events.removeListener("request:start", listener),
+    );
+    return values;
+  }
+
+  afterEach(() => {
+    stopRecording.splice(0).forEach((stop) => stop());
+  });
+
+  it("starts off, asking the backend for every post", async () => {
+    const requests = recordFresherOnly();
+    const { user } = renderWithStore(<HomePage />);
+    expect(await screen.findByText("300 jobs")).toBeInTheDocument();
+    expect(requests.every((value) => value === "false")).toBe(true);
+    expect(filtersButton("Filters")).toBeInTheDocument();
+    await user.click(filtersButton());
+    expect(
+      screen.getByRole("switch", { name: "Fresher only" }),
+    ).not.toBeChecked();
+  });
+
+  it("is a draft in the sheet, applied with Show jobs, and counted as active", async () => {
+    const { user, store } = renderWithStore(<HomePage />);
+    await user.click(filtersButton());
+    const scoped = within(sheet() as HTMLElement);
+    const toggle = scoped.getByRole("switch", { name: "Fresher only" });
+    expect(toggle).toHaveAccessibleDescription(
+      "0 to 1 year of experience, internships included",
+    );
+
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(store.getState().jobFeed.fresherOnly).toBe(false);
+
+    await user.click(scoped.getByRole("button", { name: "Show jobs" }));
+    expect(store.getState().jobFeed.fresherOnly).toBe(true);
+    expect(await screen.findByText("206 jobs")).toBeInTheDocument();
+    expect(filtersButton("Filters, 1 active")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove filter: Fresher only" }),
+    ).toBeInTheDocument();
+  });
+
+  it("Clear all in the sheet turns it off", async () => {
+    const { user } = renderWithStore(<HomePage />, {
+      preloadedState: {
+        jobFeed: {
+          search: "",
+          filters: { city: [], experience: [], role: [] },
+          fresherOnly: true,
+        },
+      },
+    });
+    await user.click(filtersButton());
+    const scoped = within(sheet() as HTMLElement);
+    await user.click(scoped.getByRole("button", { name: "Clear all" }));
+    expect(
+      scoped.getByRole("switch", { name: "Fresher only" }),
+    ).not.toBeChecked();
+  });
+});
