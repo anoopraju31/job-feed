@@ -33,7 +33,7 @@ describe("search and filters in the URL", () => {
     window.history.replaceState(
       null,
       "",
-      "/?q=analyst&city=Pune&city=Atlantis",
+      "/?q=analyst&city=Pune&experience=Wizard",
     );
     const requests = recordRequests();
     const { store } = renderWithStore(<HomePage />);
@@ -42,7 +42,7 @@ describe("search and filters in the URL", () => {
     expect(
       screen.getByRole("button", { name: "Filters, 1 active" }),
     ).toBeInTheDocument();
-    // Unknown values are dropped.
+    // Unknown experience values are dropped (cities are free text).
     expect(store.getState().jobFeed.filters.city).toEqual(["Pune"]);
 
     await screen.findAllByRole("article");
@@ -66,8 +66,9 @@ describe("search and filters in the URL", () => {
       expect(query()).toBe("?ref=newsletter&q=product+manager"),
     );
 
-    await user.click(screen.getByRole("button", { name: "City" }));
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
     await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
     await waitFor(() =>
       expect(query()).toBe("?ref=newsletter&q=product+manager&city=Pune"),
     );
@@ -96,7 +97,7 @@ describe("search and filters in the URL", () => {
     expect(store.getState().jobFeed).toEqual({
       search: "design",
       filters: { city: ["Remote"], experience: [] },
-      fresherOnly: true,
+      fresherOnly: false,
     });
     await waitFor(() => expect(searchBox()).toHaveValue("design"));
 
@@ -108,14 +109,15 @@ describe("search and filters in the URL", () => {
     await waitFor(() => expect(searchBox()).toHaveValue(""));
   });
 
-  it("keeps fresher only off in the URL, and restores it", async () => {
-    window.history.replaceState(null, "", "/?fresher_only=false");
-    const { store } = renderWithStore(<HomePage />);
-    expect(store.getState().jobFeed.fresherOnly).toBe(false);
-    expect(
-      screen.getByRole("switch", { name: "Fresher only" }),
-    ).not.toBeChecked();
-    expect(await screen.findByText("300 jobs")).toBeInTheDocument();
-    expect(query()).toBe("?fresher_only=false");
+  it("keeps fresher only on in the URL, and restores it", async () => {
+    window.history.replaceState(null, "", "/?fresher_only=true");
+    const { store, user } = renderWithStore(<HomePage />);
+    expect(store.getState().jobFeed.fresherOnly).toBe(true);
+    expect(await screen.findByText("206 jobs")).toBeInTheDocument();
+    expect(query()).toBe("?fresher_only=true");
+    await user.click(
+      screen.getByRole("button", { name: /^Filters, 1 active/ }),
+    );
+    expect(screen.getByRole("switch", { name: "Fresher only" })).toBeChecked();
   });
 });

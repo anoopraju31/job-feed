@@ -17,14 +17,18 @@ export interface JobFeedState {
   /** Committed (debounced) search text, trimmed. */
   search: string;
   filters: JobFeedFilters;
-  /** Only posts open to freshers (0 to 1 year). On by default, like the backend. */
+  /**
+   * Only posts open to freshers (0 to 1 year). Off by default, so every post
+   * shows (the backend's own default is on, so off is always sent). Counts as
+   * an active filter when on.
+   */
   fresherOnly: boolean;
 }
 
 export const initialState: JobFeedState = {
   search: "",
   filters: { city: [], experience: [] },
-  fresherOnly: true,
+  fresherOnly: false,
 };
 
 /** Trims, drops blanks and duplicates. */
@@ -62,7 +66,7 @@ export const jobFeedSlice = createSlice({
     fresherOnlyChanged(state, action: PayloadAction<boolean>) {
       state.fresherOnly = action.payload;
     },
-    /** Clears city and experience, and turns "Fresher only" back on. */
+    /** Clears city and experience, and turns "Fresher only" off. */
     filtersCleared(state) {
       state.filters = initialState.filters;
       state.fresherOnly = initialState.fresherOnly;
@@ -121,8 +125,9 @@ export const selectJobsQueryArgs = createSelector(
 );
 
 export const selectActiveFilterCount = createSelector(
-  [selectFilters],
-  (filters) => filters.city.length + filters.experience.length,
+  [selectFilters, selectFresherOnly],
+  (filters, fresherOnly) =>
+    filters.city.length + filters.experience.length + (fresherOnly ? 1 : 0),
 );
 
 /** True when a search or any filter is active (picks the empty-state variant). */

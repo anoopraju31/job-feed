@@ -7,6 +7,7 @@ import { useGetJobsInfiniteQuery } from "@/store/api/jobsApi";
 import { useAppSelector } from "@/store/hooks";
 import { selectJobsQueryArgs } from "@/store/slices/jobFeedSlice";
 
+import { ActiveFilters } from "./ActiveFilters";
 import { JobFilter } from "./JobFilter";
 import { JobSearch } from "./JobSearch";
 
@@ -88,6 +89,8 @@ export function JobFeedHeader() {
           </div>
           <JobFilter />
         </div>
+        {/* The applied filters, each removable. */}
+        <ActiveFilters />
       </div>
     </header>
   );
