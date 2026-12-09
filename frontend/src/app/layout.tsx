@@ -1,3 +1,6 @@
+import { preconnect } from "react-dom";
+
+import { env } from "@/config/env";
 import { MockProvider } from "@/mocks/MockProvider";
 import { StoreProvider } from "@/store/StoreProvider";
 
@@ -13,6 +16,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // The first jobs request goes to the API origin right after hydration;
+  // open the connection while the page loads (Lighthouse, P1-S24). The
+  // requests are CORS without credentials, hence "anonymous".
+  preconnect(new URL(env.apiBaseUrl).origin, { crossOrigin: "anonymous" });
+
   return (
     <html
       lang="en"

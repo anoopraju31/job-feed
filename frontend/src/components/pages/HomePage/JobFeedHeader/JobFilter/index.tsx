@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AnimatePresence } from "framer-motion";
 import { SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { loadSheetMotion } from "@/components/ui/Sheet";
 import { useAppSelector } from "@/store/hooks";
 import { selectActiveFilterCount } from "@/store/slices/jobFeedSlice";
 
@@ -16,6 +17,12 @@ import { FilterSheet } from "./FilterSheet";
 export function JobFilter() {
   const activeCount = useAppSelector(selectActiveFilterCount);
   const [isSheetOpen, setSheetOpen] = useState(false);
+
+  // Fetch the sheet's animation code once the page is up, so it's ready
+  // before the first open but not part of the first JavaScript.
+  useEffect(() => {
+    void loadSheetMotion();
+  }, []);
 
   return (
     <>
