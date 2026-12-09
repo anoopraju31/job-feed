@@ -2,8 +2,7 @@
 .venv/
 .env
 
-# Cache
-tests/__pycache__
+# Python cache (any folder)
+__pycache__/
+*.py[cod]
 .pytest_cache/
-jobfeed/__pycache__
-__pycache__
