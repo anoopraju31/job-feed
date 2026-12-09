@@ -30,7 +30,7 @@ A job feed for freshers: a Python backend that cleans `data/jobs.json` (325 fict
 - **Infinite scroll:** the next page loads as you reach the end; the list is virtualized, so it stays fast however many jobs load. It ends with "You've reached the end · N jobs".
 - **Search:** by title or company, applied after you stop typing (or on Enter), with a clear button.
 - **Filters** in a bottom sheet:
-  - Fresher only (on by default)
+  - Fresher only 
   - City and role: a popular list plus your own values (comma-separated), with selected values listed on top
   - Experience: year-range chips
   - Applied only when you press Show jobs; Clear all resets the choices
