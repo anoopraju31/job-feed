@@ -53,8 +53,11 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
     <article
       className={cn(
         "relative flex flex-col gap-4 rounded-card border border-border bg-card p-4 shadow-card md:p-6",
+        // Fades and rises in as it comes into view: the list is virtualized,
+        // so a card mounts as it scrolls in.
+        "motion-safe:animate-card-in",
         hasLink && [
-          "ease-soft hover:border-border-strong motion-safe:transition-[border-color,transform] motion-safe:duration-150 motion-safe:active:scale-99",
+          "ease-soft hover:border-primary-tint-text motion-safe:transition-[border-color,transform] motion-safe:duration-150 motion-safe:active:scale-99",
           "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus",
         ],
       )}
@@ -101,13 +104,16 @@ function JobListingCardBase({ job, today }: JobListingCardProps) {
             // arrow cursor. It sits above the button's content, so the content
             // is lifted above it (relative z-10) and fills the button (-mx-4
             // px-4 h-full), where the pointer shows.
-            className="shrink-0 after:absolute after:inset-0 after:cursor-default after:rounded-card after:content-[''] focus-visible:outline-none"
+            className="group/view shrink-0 border-primary-tint bg-primary-tint text-primary-tint-text after:absolute after:inset-0 after:cursor-default after:rounded-card after:content-[''] hover:border-primary-tint-text hover:bg-primary-tint focus-visible:outline-none"
           >
-            <span className="relative z-10 -mx-4 flex h-full cursor-pointer items-center gap-2 px-4">
+            {/* group/label: the arrow reacts to hovering the button itself,
+                not the rest of the card (which also hovers the button). */}
+            <span className="group/label relative z-10 -mx-4 flex h-full cursor-pointer items-center gap-2 px-4">
               View job
               <ArrowUpRight
                 aria-hidden="true"
-                className="size-4 shrink-0"
+                // Slides toward the top right on hover or keyboard focus.
+                className="size-4 shrink-0 ease-soft group-hover/label:translate-x-0.5 group-hover/label:-translate-y-0.5 group-focus-visible/view:translate-x-0.5 group-focus-visible/view:-translate-y-0.5 motion-safe:transition-transform motion-safe:duration-200 motion-reduce:translate-none"
                 strokeWidth={1.5}
               />
             </span>

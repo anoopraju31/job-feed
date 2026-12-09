@@ -102,7 +102,7 @@ describe("JobListingCard", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("View job")).not.toBeInTheDocument();
     expect(screen.getByRole("article")).not.toHaveClass(
-      "hover:border-border-strong",
+      "hover:border-primary-tint-text",
     );
   });
 
