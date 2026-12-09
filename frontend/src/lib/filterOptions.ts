@@ -1,5 +1,5 @@
 // Filter options until the backend provides a source for them
-// (ARCHITECTURE.md Section 14, items 4 and 5). Taken from the fixture data,
+// (ARCHITECTURE.md decision log #13, #23). Taken from the fixture data,
 // which matches what the backend's GET /jobs returns by default.
 
 /** Cities as the backend returns them (it normalizes aliases like "Gurgaon"). */

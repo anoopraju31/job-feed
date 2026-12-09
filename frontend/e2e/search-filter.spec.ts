@@ -165,11 +165,54 @@ test.describe("filters", () => {
     await sheet(page)
       .getByRole("checkbox", { name: "Pune", exact: true })
       .check();
-    await sheet(page).getByRole("button", { name: "Close" }).click();
+    await sheet(page)
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
 
     await expect(sheet(page)).toBeHidden();
     await expect(filtersButton(page, "Filters")).toBeVisible();
     await expect(headerCount(page)).toHaveText(formatCount(ALL_JOBS.length));
+  });
+
+  test("dragging the handle down closes the sheet; a short drag springs back", async ({
+    page,
+  }) => {
+    await openFeed(page);
+    await filtersButton(page).click();
+    const dialog = sheet(page);
+    await expect(
+      dialog.getByRole("button", { name: "Close", exact: true }),
+    ).toBeFocused();
+    const handle = dialog.getByRole("button", { name: "Drag down to close" });
+    await page.waitForTimeout(300); // let the slide up finish
+
+    const drag = async (distance: number) => {
+      const box = await handle.boundingBox();
+      if (!box) throw new Error("no handle");
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      // Slow steps, so the release isn't a fast flick.
+      for (let i = 1; i <= 10; i++) {
+        await page.mouse.move(x, y + (distance * i) / 10);
+        await page.waitForTimeout(30);
+      }
+      await page.waitForTimeout(100);
+      await page.mouse.up();
+    };
+
+    const panelTop = () =>
+      handle.evaluate((el) => el.parentElement!.getBoundingClientRect().top);
+    const restingTop = await panelTop();
+
+    await drag(40);
+    await expect(dialog).toBeVisible();
+    await expect.poll(panelTop).toBeCloseTo(restingTop, 0);
+
+    await drag(200);
+    await expect(dialog).toBeHidden();
+    await expect(filtersButton(page)).toBeFocused();
   });
 
   test("Clear all in the sheet removes every filter", async ({ page }) => {

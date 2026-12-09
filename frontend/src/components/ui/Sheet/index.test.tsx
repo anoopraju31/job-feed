@@ -2,7 +2,7 @@ import { StrictMode, useState } from "react";
 
 import { describe, expect, it } from "vitest";
 
-import { act, renderUi, screen, waitFor } from "@/test/utils";
+import { act, fireEvent, renderUi, screen, waitFor } from "@/test/utils";
 
 import { Sheet } from ".";
 
@@ -97,6 +97,27 @@ describe("Sheet", () => {
     await user.click(trigger);
 
     await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(sheet()).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("has a drag handle that keyboard and screen reader users can activate to close", async () => {
+    const { user } = renderUi(<Harness />);
+    const trigger = screen.getByRole("button", { name: "Filters" });
+    await user.click(trigger);
+
+    const handle = screen.getByRole("button", { name: "Drag down to close" });
+    // Not a tab stop, and opening focuses Close, not the handle.
+    expect(handle).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+
+    // A tap (a pointer click, detail 1) leaves the sheet open; dragging is
+    // what closes it (checked in e2e: jsdom can't drag).
+    fireEvent.click(handle, { detail: 1 });
+    expect(sheet()).not.toBeNull();
+
+    // Keyboard or screen reader activation (detail 0) closes it.
+    fireEvent.click(handle, { detail: 0 });
     expect(sheet()).toBeNull();
     expect(trigger).toHaveFocus();
   });
