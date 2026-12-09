@@ -263,6 +263,26 @@ test.describe("URL", () => {
     await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
   });
 
+  test("filters are saved and come back on a plain visit; the URL wins", async ({
+    page,
+  }) => {
+    await openFeed(page);
+    await applyFilters(page, { cities: ["Pune"] });
+    await expect(page).toHaveURL(/\?city=Pune$/);
+
+    // A visit without filters in the URL gets the saved ones.
+    await openFeed(page, "/");
+    await expect(page).toHaveURL(/\?city=Pune$/);
+    await expect(filtersButton(page, "Filters, 1 active")).toBeVisible();
+
+    // A link with its own city wins over the saved one.
+    await openFeed(page, "/?city=Mumbai");
+    await expect(page).toHaveURL(/\?city=Mumbai$/);
+    await expect(headerCount(page)).toHaveText(
+      formatCount(countMatching((j) => j.city === "Mumbai")),
+    );
+  });
+
   test("a shared link opens with its search and filters", async ({ page }) => {
     await page.goto("/?q=analyst&city=Pune");
     await expect(searchBox(page)).toHaveValue("analyst");

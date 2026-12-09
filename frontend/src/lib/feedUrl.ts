@@ -99,3 +99,30 @@ export function buildFeedQuery(state: FeedUrlState, currentQuery = ""): string {
   const query = params.toString();
   return query ? `?${query}` : "";
 }
+
+/** The filter params, which can also come from saved filters. */
+const FILTER_PARAMS = [CITY_PARAM, EXPERIENCE_PARAM, ROLE_PARAM, FRESHER_PARAM];
+
+/**
+ * The filters in `state` as a query string, without search ("" for the
+ * default filters). The form saved in local storage.
+ */
+export function buildFilterQuery(state: FeedUrlState): string {
+  return buildFeedQuery({ ...state, search: "" }).replace(/^\?/, "");
+}
+
+/**
+ * `urlQuery` with each filter it doesn't mention taken from `savedQuery`
+ * (the URL wins, filter by filter). Search comes from the URL only.
+ * "?city=Pune" with saved "role=Chef&city=Mumbai" gives "?city=Pune&role=Chef".
+ */
+export function withSavedFilters(urlQuery: string, savedQuery: string): string {
+  const url = new URLSearchParams(urlQuery);
+  const saved = new URLSearchParams(savedQuery);
+  for (const key of FILTER_PARAMS) {
+    if (url.has(key)) continue;
+    for (const value of saved.getAll(key)) url.append(key, value);
+  }
+  const query = url.toString();
+  return query ? `?${query}` : "";
+}

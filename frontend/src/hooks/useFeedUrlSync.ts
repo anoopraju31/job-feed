@@ -6,7 +6,14 @@ import {
   useState,
 } from "react";
 
-import { buildFeedQuery, hasFeedParams, parseFeedUrl } from "@/lib/feedUrl";
+import { readSavedFilters, saveFilters } from "@/lib/feedStorage";
+import {
+  buildFeedQuery,
+  buildFilterQuery,
+  hasFeedParams,
+  parseFeedUrl,
+  withSavedFilters,
+} from "@/lib/feedUrl";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   feedRestored,
@@ -32,16 +39,20 @@ const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * Keeps search and filters in the page URL (ARCHITECTURE.md Section 5.3).
- * Redux stays the source of truth; the URL mirrors it.
+ * Keeps search and filters in the page URL, and the filters in local storage
+ * too (ARCHITECTURE.md Section 5.3). Redux stays the source of truth; the URL
+ * and storage mirror it.
  *
- * - On mount, reads the URL into the store (when it has search or filter
- *   params), before the first paint and before any request. Not during render: the page is prerendered without
- *   the URL, and the first render in the browser must match it.
+ * - On mount, reads the URL into the store, before the first paint and before
+ *   any request. Each filter the URL doesn't mention comes from the saved
+ *   filters (the URL wins, filter by filter); search comes from the URL only.
+ *   Not during render: the page is prerendered without the URL, and the
+ *   first render in the browser must match it.
  * - On each change, writes the URL with `history.replaceState` (Next.js
  *   supports the native History API), so typing doesn't add history entries
- *   and other query params are kept.
- * - Back and forward restore the state from the URL.
+ *   and other query params are kept, and saves the filters.
+ * - Back and forward restore the state from the URL alone, so going back to
+ *   a page without filters shows it without them.
  *
  * Returns whether the URL has been read (provide it as `FeedReadyContext`).
  */
@@ -55,10 +66,14 @@ export function useFeedUrlSync(): boolean {
   useIsomorphicLayoutEffect(() => {
     const restore = () =>
       dispatch(feedRestored(parseFeedUrl(window.location.search)));
-    // On load, a URL without search or filters leaves the store as it is
+    // On load, with nothing in the URL or saved, the store is left as it is
     // (the default feed, unless something set it earlier); the write below
     // then mirrors the store into the URL. Back and forward always restore.
-    if (hasFeedParams(window.location.search)) restore();
+    const initial = withSavedFilters(
+      window.location.search,
+      readSavedFilters(),
+    );
+    if (hasFeedParams(initial)) dispatch(feedRestored(parseFeedUrl(initial)));
     setReady(true);
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -74,6 +89,7 @@ export function useFeedUrlSync(): boolean {
     if (query !== currentQuery) {
       window.history.replaceState(null, "", `${pathname}${query}${hash}`);
     }
+    saveFilters(buildFilterQuery({ search, filters, fresherOnly }));
   }, [ready, search, filters, fresherOnly]);
 
   return ready;

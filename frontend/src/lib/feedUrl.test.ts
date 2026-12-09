@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildFeedQuery, hasFeedParams, parseFeedUrl } from "./feedUrl";
+import {
+  buildFeedQuery,
+  buildFilterQuery,
+  hasFeedParams,
+  parseFeedUrl,
+  withSavedFilters,
+} from "./feedUrl";
 import { CITY_OPTIONS, EXPERIENCE_OPTIONS } from "./filterOptions";
 
 const [cityA = "", cityB = ""] = CITY_OPTIONS;
@@ -118,5 +124,39 @@ describe("hasFeedParams", () => {
     expect(hasFeedParams("?q=")).toBe(true);
     expect(hasFeedParams(`?city=${cityA}`)).toBe(true);
     expect(hasFeedParams("?fresher_only=true")).toBe(true);
+  });
+});
+
+describe("withSavedFilters", () => {
+  it("fills in each filter the URL doesn't mention", () => {
+    expect(withSavedFilters("?city=Pune", "city=Mumbai&role=Chef")).toBe(
+      "?city=Pune&role=Chef",
+    );
+    expect(withSavedFilters("", "role=Chef&fresher_only=true")).toBe(
+      "?role=Chef&fresher_only=true",
+    );
+    expect(withSavedFilters("?fresher_only=false", "fresher_only=true")).toBe(
+      "?fresher_only=false",
+    );
+  });
+
+  it("never takes search or other params from the saved value", () => {
+    expect(withSavedFilters("?ref=mail", "q=pm&utm=x&city=Pune")).toBe(
+      "?ref=mail&city=Pune",
+    );
+    expect(withSavedFilters("", "")).toBe("");
+  });
+});
+
+describe("buildFilterQuery", () => {
+  it("writes the filters without search or a leading ?", () => {
+    expect(
+      buildFilterQuery({
+        search: "pm",
+        filters: { city: ["Pune"], experience: [], role: ["Chef"] },
+        fresherOnly: true,
+      }),
+    ).toBe("city=Pune&role=Chef&fresher_only=true");
+    expect(buildFilterQuery(empty)).toBe("");
   });
 });

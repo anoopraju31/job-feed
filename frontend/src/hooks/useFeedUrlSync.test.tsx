@@ -121,3 +121,89 @@ describe("search and filters in the URL", () => {
     expect(screen.getByRole("switch", { name: "Fresher only" })).toBeChecked();
   });
 });
+
+describe("filters saved in local storage", () => {
+  const saved = () => window.localStorage.getItem("jobFeed.filters");
+
+  it("applies saved filters when the URL has none, and the first request uses them", async () => {
+    window.localStorage.setItem(
+      "jobFeed.filters",
+      "city=Pune&role=Data+Analyst&fresher_only=true",
+    );
+    const requests = recordRequests();
+    const { store } = renderWithStore(<HomePage />);
+
+    expect(store.getState().jobFeed).toMatchObject({
+      filters: { city: ["Pune"], role: ["Data Analyst"] },
+      fresherOnly: true,
+    });
+    await screen.findAllByRole("article");
+    for (const params of requests) {
+      expect(params.getAll("city")).toEqual(["Pune"]);
+      expect(params.getAll("role")).toEqual(["Data Analyst"]);
+    }
+    // The URL then shows them too.
+    expect(query()).toBe("?city=Pune&role=Data+Analyst&fresher_only=true");
+  });
+
+  it("lets the URL win, filter by filter, and takes search from the URL only", async () => {
+    window.localStorage.setItem(
+      "jobFeed.filters",
+      "city=Mumbai&role=Chef&q=ignored",
+    );
+    window.history.replaceState(null, "", "/?q=analyst&city=Pune");
+    const { store } = renderWithStore(<HomePage />);
+
+    expect(store.getState().jobFeed).toMatchObject({
+      search: "analyst",
+      filters: { city: ["Pune"], role: ["Chef"] },
+    });
+    await waitFor(() => expect(query()).toBe("?q=analyst&city=Pune&role=Chef"));
+    // What is applied is saved back (search isn't saved).
+    expect(saved()).toBe("city=Pune&role=Chef");
+  });
+
+  it("saves every filter change, and clears the saved value at the default", async () => {
+    const { user } = renderWithStore(<HomePage />);
+    await screen.findAllByRole("article");
+    expect(saved()).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Pune" }));
+    await user.click(screen.getByRole("button", { name: "Show jobs" }));
+    await waitFor(() => expect(saved()).toBe("city=Pune"));
+    expect(query()).toBe("?city=Pune");
+
+    await user.click(
+      screen.getByRole("button", { name: "Remove city filter: Pune" }),
+    );
+    await waitFor(() => expect(saved()).toBeNull());
+    expect(query()).toBe("");
+  });
+
+  it("ignores saved values that aren't valid filters", () => {
+    window.localStorage.setItem(
+      "jobFeed.filters",
+      "experience=Wizard&city=+&fresher_only=maybe",
+    );
+    const { store } = renderWithStore(<HomePage />);
+    expect(store.getState().jobFeed.filters).toEqual({
+      city: [],
+      experience: [],
+      role: [],
+    });
+    expect(store.getState().jobFeed.fresherOnly).toBe(false);
+  });
+
+  it("uses the URL alone on back and forward", async () => {
+    window.localStorage.setItem("jobFeed.filters", "city=Pune");
+    const { store } = renderWithStore(<HomePage />);
+    expect(store.getState().jobFeed.filters.city).toEqual(["Pune"]);
+
+    act(() => {
+      window.history.pushState(null, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(store.getState().jobFeed.filters.city).toEqual([]);
+  });
+});
