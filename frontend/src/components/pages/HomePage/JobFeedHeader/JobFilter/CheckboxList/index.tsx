@@ -183,32 +183,46 @@ function CustomCheckboxList({
     // min-w-0: a fieldset is min-content wide by default, which would push
     // the Add button out of a narrow panel.
     <fieldset className="min-w-0">
-      <Legend legend={legend} hidden={hideLegend} />
-      <div className="sticky top-0 z-10 flex items-center gap-2 bg-card pb-2">
-        <label htmlFor={inputId} className="sr-only">
-          Add {name}
-        </label>
-        <input
-          id={inputId}
-          type="text"
-          autoComplete="off"
-          maxLength={MAX_CUSTOM_LENGTH * 5}
-          placeholder={`Search or add a ${name}`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={onKeyDown}
-          className={`${inputClasses} min-w-0 flex-1`}
-        />
-        <Button
-          variant="secondary"
-          disabled={parseCustom(text).length === 0}
-          onClick={add}
-          // "Add city", "Add role": the sheet has one per group.
-          aria-label={`Add ${name}`}
-          className="h-11 shrink-0"
-        >
-          Add
-        </Button>
+      {/* The legend names the group for screen readers. A <legend> can't be
+          sticky (it is laid out on the fieldset's border), so a copy shown
+          inside the sticky header keeps the group's name above the add box
+          while its options scroll under them. */}
+      <Legend legend={legend} hidden />
+      <div className="sticky top-0 z-10 bg-card pb-2">
+        {!hideLegend && (
+          <p
+            aria-hidden="true"
+            className="mb-2 text-small font-medium text-ink"
+          >
+            {legend}
+          </p>
+        )}
+        <div className="flex items-center gap-2">
+          <label htmlFor={inputId} className="sr-only">
+            Add {name}
+          </label>
+          <input
+            id={inputId}
+            type="text"
+            autoComplete="off"
+            maxLength={MAX_CUSTOM_LENGTH * 5}
+            placeholder={`Search or add a ${name}`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onKeyDown}
+            className={`${inputClasses} min-w-0 flex-1`}
+          />
+          <Button
+            variant="secondary"
+            disabled={parseCustom(text).length === 0}
+            onClick={add}
+            // "Add city", "Add role": the sheet has one per group.
+            aria-label={`Add ${name}`}
+            className="h-11 shrink-0"
+          >
+            Add
+          </Button>
+        </div>
       </div>
 
       {selected.length > 0 && (
